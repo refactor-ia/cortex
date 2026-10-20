@@ -121,10 +121,10 @@ func validBundlePlan(plan projection.Plan) bool {
 	results := plan.Results()
 	localTarget, local := plan.LocalUpdateTarget()
 	admitted := plan.UncertifiedAdmitted()
-	expected := []runtimematrix.RuntimeID{runtimematrix.RuntimePi, runtimematrix.RuntimeOpenCode, runtimematrix.RuntimeClaudeCode}
+	expected := []runtimematrix.RuntimeID{runtimematrix.RuntimePi, runtimematrix.RuntimeOpenCode, runtimematrix.RuntimeClaudeCode, runtimematrix.RuntimeHermes}
 	if len(results) == 1 && results[0].ID == runtimematrix.RuntimeDirectory {
 		// The directory projection mode (issue #341) binds exactly the single
-		// directory result; the probed three-runtime shape stays mandatory
+		// directory result; the probed four-runtime shape stays mandatory
 		// everywhere else.
 		if len(results) != 1 || !validBundleResult(results[0], localTarget, admitted) || local {
 			return false

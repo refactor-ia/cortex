@@ -465,6 +465,8 @@ func validPair(runtimeID runtimematrix.RuntimeID, rootKind skilldest.RootKind) b
 		return rootKind == skilldest.RootKindClaudeCodeUser
 	case runtimematrix.RuntimeDirectory:
 		return rootKind == skilldest.RootKindDirectory
+	case runtimematrix.RuntimeHermes:
+		return rootKind == skilldest.RootKindHermesProfile
 	default:
 		return false
 	}

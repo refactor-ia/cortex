@@ -13,12 +13,13 @@ const (
 	// RuntimeDirectory names the user-selected directory projection target
 	// (issue #341). It is deliberately absent from runtimeOrder: no probe
 	// reports it, so it never enters Decide, and probed installs keep their
-	// canonical three-runtime shape. DirectoryTargetMatrix constructs its
+	// canonical four-runtime shape. DirectoryTargetMatrix constructs its
 	// single-target decision explicitly.
 	RuntimeDirectory RuntimeID = "directory"
+	RuntimeHermes    RuntimeID = "hermes"
 )
 
-var runtimeOrder = []RuntimeID{RuntimePi, RuntimeOpenCode, RuntimeClaudeCode}
+var runtimeOrder = []RuntimeID{RuntimePi, RuntimeOpenCode, RuntimeClaudeCode, RuntimeHermes}
 
 // Compatibility records an adapter's known compatibility with an observed version.
 type Compatibility string

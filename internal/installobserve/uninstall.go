@@ -234,6 +234,8 @@ func validUninstallRoot(root UninstallRoot) bool {
 		return root.rootKind == skilldest.RootKindClaudeCodeUser
 	case runtimematrix.RuntimeDirectory:
 		return root.rootKind == skilldest.RootKindDirectory
+	case runtimematrix.RuntimeHermes:
+		return root.rootKind == skilldest.RootKindHermesProfile
 	default:
 		return false
 	}

@@ -172,16 +172,18 @@ func qaCapability(family catalog.CatalogFamilySnapshot, roleID string) (catalog.
 
 // supportedQARuntime names the runtimes the quality-assurance family projects
 // to. It admits every probed runtime in runtimematrix because the family
-// follows the three-runtime parity stated in docs/architecture/overview.md:52:
+// follows the runtime parity stated in docs/architecture/overview.md:52.
 // Cortex targets Pi, OpenCode, and Claude Code with contract and function
-// parity. The directory projection target (issue #341) is admitted too: its
-// destinations are plain SKILL.md files under the Agent Skills consumption
-// contract, and the QA skills are self-contained (already proven by the TARS
-// vendoring), so the same byte-derived ownership proof applies. The helper
-// stays as the single place that statement is encoded, so a future runtime is
-// admitted here deliberately rather than by silence.
+// parity; Hermes joins deliberately here — the QA skills are catalog skills
+// projected like any other capability, while the six Pi actors (qaactor)
+// remain Pi-only by contract. The directory projection target (issue #341) is
+// admitted too: its destinations are plain SKILL.md files under the Agent
+// Skills consumption contract, and the QA skills are self-contained (already
+// proven by the TARS vendoring), so the same byte-derived ownership proof
+// applies. The helper stays as the single place that statement is encoded, so
+// a future runtime is admitted here deliberately rather than by silence.
 func supportedQARuntime(runtime runtimematrix.RuntimeID) bool {
-	return runtime == runtimematrix.RuntimePi || runtime == runtimematrix.RuntimeOpenCode || runtime == runtimematrix.RuntimeClaudeCode || runtime == runtimematrix.RuntimeDirectory
+	return runtime == runtimematrix.RuntimePi || runtime == runtimematrix.RuntimeOpenCode || runtime == runtimematrix.RuntimeClaudeCode || runtime == runtimematrix.RuntimeDirectory || runtime == runtimematrix.RuntimeHermes
 }
 
 // QAFamilyProjected reports whether a snapshot carries a quality-assurance

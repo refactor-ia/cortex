@@ -86,6 +86,11 @@ A family package contains its manifest, router, subskills, justified agents, ref
 | Memory integration | Generic consumers and `cortex-brains` integration adapters only. |
 | Documentation | Documentation guidance, guides, RFCs, onboarding, and review-facing docs. |
 
+### Design principles: KISS and TEAR
+
+- **KISS (Keep It Simple):** use the smallest change that solves the observed problem while preserving ownership and safety boundaries. Add tooling only when a concrete need justifies it.
+- **TEAR (Think, Evaluate, Audit, Run):** understand the goal, compare options, check assumptions against evidence, then execute the smallest justified action. TEAR is a method, not a command, gate, or source of authority.
+
 ### Family-specific constraints
 
 | Family | Target constraint |

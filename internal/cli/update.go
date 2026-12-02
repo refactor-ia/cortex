@@ -334,7 +334,7 @@ func applyDirectoryUpdate(stdout, stderr io.Writer, plan installplan.Plan, obser
 	for _, action := range result.Actions() {
 		fmt.Fprintf(&output, "operation=%s action=%s\n", action.LogicalID, action.Action)
 	}
-	fmt.Fprintf(&output, "backup=%s\n", backupName)
+	writeCapturedBackup(&output, backupRoot, backupName)
 	if result.TransactionID().Valid() {
 		fmt.Fprintf(&output, "transaction=%s\n", result.TransactionID())
 	}
@@ -462,13 +462,21 @@ func applyUpdate(stdout, stderr io.Writer, plan installplan.Plan, observation in
 	for _, action := range result.Actions() {
 		fmt.Fprintf(&output, "operation=%s action=%s\n", action.LogicalID, action.Action)
 	}
-	fmt.Fprintf(&output, "backup=%s\n", backupName)
+	writeCapturedBackup(&output, backupRoot, backupName)
 	if result.TransactionID().Valid() {
 		fmt.Fprintf(&output, "transaction=%s\n", result.TransactionID())
 	}
 	fmt.Fprintf(&output, "status=applied\n")
 	_, _ = io.WriteString(stdout, output.String())
 	return exitOK
+}
+
+// writeCapturedBackup names the backup only when the transaction captured it;
+// an apply with nothing to change skips the transaction and its backup (#479).
+func writeCapturedBackup(output *strings.Builder, backupRoot, backupName string) {
+	if info, err := os.Stat(filepath.Join(backupRoot, backupName)); err == nil && info.IsDir() {
+		fmt.Fprintf(output, "backup=%s\n", backupName)
+	}
 }
 
 // applyCandidate selects the minimum existing transaction for the candidate

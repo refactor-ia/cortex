@@ -78,7 +78,7 @@ The existing full-matrix smoke planner remains a certification planner, not an e
 
 ## Beta1 declared matrix
 
-Declared on 2026-11-12 for [v0.1.0-beta.1](../ROADMAP.md#beta1-exit-criteria) (#426), before any beta1 verification result is recorded. Lifecycle evidence is recorded [below](#beta1-lifecycle-evidence-candidate-rc1); no combination has capability-invocation evidence yet.
+Declared on 2026-11-12 for [v0.1.0-beta.1](../ROADMAP.md#beta1-exit-criteria) (#426), before any beta1 verification result is recorded. Lifecycle evidence is recorded [below](#beta1-lifecycle-evidence-candidate-rc2); no combination has capability-invocation evidence yet.
 
 | Dimension | Supported | Experimental | Excluded |
 | --- | --- | --- | --- |
@@ -93,14 +93,14 @@ Declared on 2026-11-12 for [v0.1.0-beta.1](../ROADMAP.md#beta1-exit-criteria) (#
 - **Model routes are user-owned** and outside the supported matrix. Cortex does not certify any provider or model. Each result records the backend, provider and model it ran with, as context for that result only.
 - Beta1 does not certify the full eleven-family by three-runtime target.
 
-### Beta1 lifecycle evidence (candidate rc.1)
+### Beta1 lifecycle evidence (candidate rc.2)
 
-Recorded 2026-12-02 for #478. The candidate is unpublished: version `v0.1.0-beta.1-rc.1`, commit `ff1e03df891d7eecf21bd51895b09b5f96545196`, tree `c8efc911021ab28b18dbe4f9d5b3f1d1ec868218`, Go 1.27.1, CGO disabled, `build_dirty=false`, catalog `catalog.1.cb6c8289cc0d4d3fd043328550bd7a2ae2b363445a7a203bce96e46c033ed432`. Every check ran the extracted binary under a fresh temporary `HOME`; the update origin was the published `v0.1.0-alpha.20` archive, checksum-verified. This covers lifecycle only: capability invocations and the QA journey are not part of it.
+Recorded 2026-12-03 for #478, replacing the rc.1 run of 2026-12-02 (commit `ff1e03d`), whose only failure was #479. The candidate is unpublished: version `v0.1.0-beta.1-rc.2`, commit `b484760f6bb0fd456e722922f8188e2d0c99ba0b`, tree `669f84047f99beba098e8eb9b56163e763e1beb9`, Go 1.27.1, CGO disabled, `build_dirty=false`, catalog `catalog.1.cb6c8289cc0d4d3fd043328550bd7a2ae2b363445a7a203bce96e46c033ed432`. Every check ran the extracted binary under a fresh temporary `HOME`; the update origins were the published `v0.1.0-alpha.20` and `v0.1.0-alpha.19` archives, checksum-verified. This covers lifecycle only: capability invocations and the QA journey are not part of it.
 
 | Platform | Archive SHA-256 | Claude Code |
 | --- | --- | --- |
-| macOS ARM64 | `47472a0096f5cc368db5f2e47e02aaabdaf3a0198087302b1483c715e36c554f` | 2.1.332 (`uncertified_admission`) |
-| Linux AMD64 | `40a91fbfdf12b5391295ab2d50fd2b6cd7cd3ad0bb434468ea2a4f7da2ac8b23` | 2.1.316 (`uncertified_admission`) |
+| macOS ARM64 | `2ebd8b180db4c868b73901a4dc4ff59fe5f86202e5470c108cb7443e2c0e3e99` | 2.1.335 (`uncertified_admission`) |
+| Linux AMD64 | `9129bd6b2adf92e8ac50d27c61e1c59a7c103d9d74441ac9996570bc306b67b9` | 2.1.316 (`uncertified_admission`) |
 
 Both platforms produced the same results:
 
@@ -110,7 +110,7 @@ Both platforms produced the same results:
 | Isolated install and readback | `cortex install` exit 0, `status=completed`; `cortex install --target-dir <dir>` exit 0. Each root holds 12 skills whose files match the install-state hashes. |
 | Update from alpha20 | `cortex update --runtime claude-code --catalog ./catalog` exit 0 with no file changes; with `--apply` exit 0, `status=applied`, 12 skills read back. |
 | Safe refusal | Update over a locally edited owned skill: exit 3, no change. Install over a user file at an owned path: exit 3, `ownership_conflict`, no change. Install without `claude` on `PATH`: exit 2, `status=not_applied`, nothing written. |
-| Backup | Install leaves a `$HOME/.cortex-backup-<id>` directory but does not print its ID. **Fails:** update prints `backup=install-<id>`, and no such backup exists after success (#479). No public command restores a backup; recovery is the automatic rollback of a failed transaction. |
+| Backup | Install leaves a `$HOME/.cortex-backup-<id>` directory but does not print its ID. Update from alpha19 (catalog changes) exits 0, prints `backup=install-<id>`, and that directory exists under `~/.claude/.cortex`; update from alpha20 (same catalog, nothing applied) prints no `backup=` line (#479). No public command restores a backup; recovery is the automatic rollback of a failed transaction. |
 | Partial failure | `install --target-dir` with one unwritable destination directory: exit 4 and the target is byte-identical to its state before the command. |
 | Uninstall | `cortex uninstall --target-dir <dir>` and `cortex uninstall`: exit 0, every owned skill and the install state removed, a user file in the skills directory kept. |
 

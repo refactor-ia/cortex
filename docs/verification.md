@@ -137,6 +137,14 @@ Recorded 2026-12-04 on macOS ARM64 with the rc.2 archive, checksum-verified befo
 
 The first attempt used a catalog path through macOS's `/var` symlink: `qa setup` exited 70 with `catalog_reason=unusable` although `catalog.json` was present (#485). The physical path (`pwd -P`) works. The candidate is unpublished, so this journey does not yet start from a published archive.
 
+### Beta1 published release
+
+[v0.1.0-beta.1](https://github.com/refactor-ia/cortex/releases/tag/v0.1.0-beta.1) was published on 2026-12-04 as an uncertified prerelease from commit `6672c66d1a214eee868ab5289f8ad2bf36895121`. It differs from rc.2 only in verification documentation; the embedded catalog is unchanged. Archive SHA-256: darwin_arm64 `c0a654e959b5bb0c228289e0b546b6ad07222aa9c9bffa37ba72dc634c5191cc`, linux_amd64 `093db983695c6c45668c288d956b8416dac1d48f940b83ec5545bccdf2ad643f`.
+
+- The tag resolves to that commit; the five downloaded assets pass `SHA256SUMS` and are byte-identical to the built ones.
+- The lifecycle check on this build passes 15/15 on macOS ARM64.
+- QA journey from the downloaded macOS archive: `cortex --version` reports `v0.1.0-beta.1`, `build_dirty=false`; `qa setup` with the `claude` backend and `anthropic/claude-opus-5` exits 0; the same `qa run --role requirements-analyst` request exits 0 with empty stderr and a 6,722-byte bounded report.
+
 ## Historical runtime admission evidence
 
 This predates alpha20 and does not certify its runtime versions. The following isolated marker installation, readback, acknowledgement, and cleanup evidence succeeded with zero retries, exit 0, and no timeouts or overflows. Marker `98372fc8807c2965cb1062664614ea8c1773f240bca7fb97c2d1dcb78b9fe3f6`; snapshot `6f08ee25dc84c7cba2be78deab7eeaca8585d5fa1528795a9256e642854fac88`.

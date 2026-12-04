@@ -78,7 +78,7 @@ The existing full-matrix smoke planner remains a certification planner, not an e
 
 ## Beta1 declared matrix
 
-Declared on 2026-11-12 for [v0.1.0-beta.1](../ROADMAP.md#beta1-exit-criteria) (#426), before any beta1 verification result is recorded. Lifecycle evidence is recorded [below](#beta1-lifecycle-evidence-candidate-rc2); no combination has capability-invocation evidence yet.
+Declared on 2026-11-12 for [v0.1.0-beta.1](../ROADMAP.md#beta1-exit-criteria) (#426), before any beta1 verification result is recorded. Lifecycle evidence is recorded [below](#beta1-lifecycle-evidence-candidate-rc2); capability-invocation and QA journey evidence follow it.
 
 | Dimension | Supported | Experimental | Excluded |
 | --- | --- | --- | --- |
@@ -115,6 +115,27 @@ Both platforms produced the same results:
 | Uninstall | `cortex uninstall --target-dir <dir>` and `cortex uninstall`: exit 0, every owned skill and the install state removed, a user file in the skills directory kept. |
 
 Pi guidance refusal and OpenCode stay experimental and were not rechecked here.
+
+### Beta1 capability invocation evidence (candidate rc.2)
+
+Recorded 2026-12-04 on the same rc.2 archives. One real Claude Code invocation per capability and platform: 24 of 24 combinations pass.
+
+- **Setup:** fresh empty project, archive checksum-verified before extraction, `cortex install --target-dir <project>/.claude` (12 skills), then `claude -p "<prompt>" --setting-sources project --output-format stream-json --verbose` from the project. With `--setting-sources project`, an empty project lists no Cortex skill, so user-scope skills on the hosts cannot stand in for the candidate.
+- **Runtimes and route:** Claude Code 2.1.336 (macOS ARM64) and 2.1.316 (Linux AMD64); the user's default model, `claude-opus-5`, on both. The route is user-owned context, not a certified pairing.
+- **Pass criterion:** exit 0, the skill listed at session start, a `Skill` tool call naming `cortex-<name>`, a final result with `is_error=false`, and a non-empty answer on the given input. Every capability received a small read-only input. No call was retried.
+- **Observed:** all twelve capabilities pass on both platforms. On macOS, `cortex-guide-writing` attempted a file write that headless Claude Code denied; it answered in text and the criterion held.
+
+### Beta1 QA journey evidence (candidate rc.2)
+
+Recorded 2026-12-04 on macOS ARM64 with the rc.2 archive, checksum-verified before extraction.
+
+| Step | Command and observed result |
+| --- | --- |
+| Route | `cortex qa setup --catalog <catalog> --backend claude --provider anthropic --model claude-opus-5`: exit 0, six roles routed to `anthropic/claude-opus-5`, effort `high`. |
+| Real artifact | The `internal/cli/update.go` diff of merged PR #481, blockquoted with `>`, plus its stated rule, in a 2,093-byte request; one evidence record (`go test -count=1 ./internal/cli/...`, exit 0). |
+| Run | `cortex qa run --role requirements-analyst --request request.txt --catalog <catalog> --backend claude --evidence evidence.json`: exit 0, empty stderr, 6,087-byte bounded report with ambiguity, completeness, consistency, testability and provenance sections. The report rated compliance unknown and named untested readings of "captured", rather than approving the change. |
+
+The first attempt used a catalog path through macOS's `/var` symlink: `qa setup` exited 70 with `catalog_reason=unusable` although `catalog.json` was present (#485). The physical path (`pwd -P`) works. The candidate is unpublished, so this journey does not yet start from a published archive.
 
 ## Historical runtime admission evidence
 

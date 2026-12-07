@@ -243,7 +243,11 @@ read through the same decoder the run uses.
 Neither command accepts a catalog root reached through a symlink: every path
 component must be a real directory, and `qa setup` refuses to create a missing
 tree. This is a strict policy, not a bug to route around, because the profile and
-the shadow scan have to address the same bytes the run reads. On macOS that
+the shadow scan have to address the same bytes the run reads. A root reached
+through a symlinked ancestor is refused as `catalog_reason=symlinked_path`, so
+the reason names the path form rather than implying a missing `catalog.json`
+(#485); a root that exists but is otherwise not a usable directory keeps the
+generic `catalog_reason=unusable`. On macOS that
 includes the system temporary directory: `/tmp` is a symlink to `/private/tmp`, so
 a catalog under `/tmp/...` is refused until it is addressed through its canonical
 `/private/tmp/...` path (`cd` into it and use `pwd -P`).

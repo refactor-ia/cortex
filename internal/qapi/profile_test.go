@@ -264,3 +264,34 @@ func stagedProfilePath(t *testing.T, root string) string {
 	}
 	return profilePath(root)
 }
+
+func TestValidateProfileCatalogRootReasons(t *testing.T) {
+	linked := testProfileRoot(t)
+	if err := os.WriteFile(filepath.Join(linked, "catalog.json"), []byte("{}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	root := testProfileRoot(t)
+	if err := os.Symlink(linked, filepath.Join(root, "linked-catalog")); err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name string
+		root string
+		want string
+	}{
+		{name: "missing", root: filepath.Join(root, "typo-catalog"), want: "missing"},
+		{name: "symlinked path", root: filepath.Join(root, "linked-catalog"), want: "symlinked_path"},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			err := ValidateProfileCatalogRoot(testCase.root)
+			if err == nil {
+				t.Fatalf("ValidateProfileCatalogRoot(%q) = nil, want reason %q", testCase.root, testCase.want)
+			}
+			rootError, ok := err.(*ProfileCatalogRootError)
+			if !ok || rootError.Reason != testCase.want {
+				t.Fatalf("ValidateProfileCatalogRoot(%q) error = %v, want reason %q", testCase.root, err, testCase.want)
+			}
+		})
+	}
+}

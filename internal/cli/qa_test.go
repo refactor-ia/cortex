@@ -613,7 +613,7 @@ func TestQASetupRefusesCatalogRootsQaRunCouldNotLoad(t *testing.T) {
 	for _, testCase := range []struct{ name, catalog, reason string }{
 		{name: "absent root", catalog: "typo-catalog", reason: "missing"},
 		{name: "directory without catalog.json", catalog: "empty", reason: "catalog_json_missing"},
-		{name: "symlinked root", catalog: "linked-catalog", reason: "unusable"},
+		{name: "symlinked root", catalog: "linked-catalog", reason: "symlinked_path"},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			resolver := &refusingPi{}

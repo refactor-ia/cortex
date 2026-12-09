@@ -204,6 +204,32 @@ func (err *ProfileCatalogRootError) Error() string {
 	return "catalog root is not usable: " + err.Reason
 }
 
+// symlinkedProfileRoot reports whether root, which is not canonical, fails
+// because a path component is a symlink. The refusal then names the cause
+// (#485): a macOS user extracting into /var/folders/... otherwise reads
+// "unusable" as a missing catalog.json.
+func symlinkedProfileRoot(root string) bool {
+	volume := filepath.VolumeName(root)
+	current := volume + string(filepath.Separator)
+	if volume == "" {
+		current = string(filepath.Separator)
+	}
+	for _, part := range strings.Split(strings.TrimPrefix(root, current), string(filepath.Separator)) {
+		if part == "" {
+			continue
+		}
+		current = filepath.Join(current, part)
+		info, err := os.Lstat(current)
+		if err != nil {
+			return false
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // ValidateProfileCatalogRoot reports whether root can be the catalog root qa
 // setup writes the route profile into (#324). It holds setup to the agreement
 // qa run depends on: the root must already exist, resolve without symlinks, and
@@ -214,6 +240,9 @@ func ValidateProfileCatalogRoot(root string) error {
 	if !canonicalProfileRoot(root) {
 		if _, err := os.Lstat(root); os.IsNotExist(err) {
 			return &ProfileCatalogRootError{Reason: "missing"}
+		}
+		if symlinkedProfileRoot(root) {
+			return &ProfileCatalogRootError{Reason: "symlinked_path"}
 		}
 		return &ProfileCatalogRootError{Reason: "unusable"}
 	}

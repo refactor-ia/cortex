@@ -145,6 +145,26 @@ The first attempt used a catalog path through macOS's `/var` symlink: `qa setup`
 - The lifecycle check on this build passes 15/15 on macOS ARM64.
 - QA journey from the downloaded macOS archive: `cortex --version` reports `v0.1.0-beta.1`, `build_dirty=false`; `qa setup` with the `claude` backend and `anthropic/claude-opus-5` exits 0; the same `qa run --role requirements-analyst` request exits 0 with empty stderr and a 6,722-byte bounded report.
 
+### Beta2 published release
+
+[v0.1.0-beta.2](https://github.com/refactor-ia/cortex/releases/tag/v0.1.0-beta.2) was published on 2026-12-09 as an uncertified prerelease from commit `d1526f4b4156dcc5091607533aec85c1c09289bb`. It adds the Hermes Agent runtime target (#497, issue #303; certified Hermes version 0.4.2, `--hermes-profile` flag) and the fixes #445, #446, #492, #493 and #495. The embedded catalog is unchanged from beta1 (`cb6c8289`, twelve capabilities). Archive SHA-256: darwin_arm64 `937c801720e032157da32e73b6df2a7b4acec98295dd204e8139d3049383a27d`, linux_amd64 `4dffeb459b9c63f4597971c94b350dc50b38165a1bb84ebaa28b8e89a8ad2b48`.
+
+- The tag resolves to that commit; the five downloaded assets pass `SHA256SUMS` and are byte-identical to the built ones.
+- The lifecycle check on this build passes 15/15 on macOS ARM64 and Linux AMD64 (fresh HOME, alpha20 and alpha19 baselines).
+- Hermes projection end-to-end on macOS: with a hermes runtime reporting version 0.4.2 (version-probe stub; the projection writes are real), `install --hermes-profile fleet` projects 12 skills under `~/.hermes/profiles/fleet` with `compatibility=compatible`.
+- Fleet deployment: Mac, agent-dev, agent-gentle, nan and tars verified at this revision.
+- No new real-model invocations were run for this release; the beta1 capability-invocation and QA-journey evidence above covers the unchanged twelve capabilities.
+
+### Beta3 published release
+
+[v0.1.0-beta.3](https://github.com/refactor-ia/cortex/releases/tag/v0.1.0-beta.3) was published on 2026-12-09 as an uncertified prerelease from commit `745f08ffd2a1739710ca8fec6624a98c0cb9ceae`. It delivers the project constitution block: the v1 reader (#448, PR #499), the single-source runtime guidance projection (#449, PR #500) and lifecycle reporting, uninstall protection and amendment documentation (#450, PR #501). The embedded catalog grows to thirteen capabilities (fingerprint `3323d2e77cc495435467402e5b61fa1e6e8c6efaf478160fdee775a6ca7f4b57`). Archive SHA-256: darwin_arm64 `deb2b965c96cc36e76091d2228149466a2a873346a6d321979b4b21b7b948ec2`, linux_amd64 `2e78b2267dd839c72c99a10cbb216ad1fbcbcfa6aa293aed7438591bfccca45b`.
+
+- The tag resolves to that commit; the five downloaded assets pass `SHA256SUMS` and are byte-identical to the built ones.
+- The lifecycle check on this build passes 15/15 on macOS ARM64 and Linux AMD64. The alpha20 → beta.3 update is a real catalog change (12 → 13 skills) and captures a backup on both platforms.
+- Doctor constitution reporting verified end-to-end on the final macOS binary: a valid v1 `constitution.md` in the working directory reports `constitution=read mandatory=1`.
+- Fleet deployment: Mac, agent-dev, agent-gentle, nan and tars verified at this revision; each host's `~/cortex/catalog` directory was refreshed to the beta3 catalog with the user-owned `catalog/cortex` configuration preserved, and every runtime update plan reports all artifacts unchanged.
+- The new constitution capability's projection is verified structurally (destination lists, readback, lifecycle); no real-model invocation of it has been recorded yet.
+
 ## Historical runtime admission evidence
 
 This predates alpha20 and does not certify its runtime versions. The following isolated marker installation, readback, acknowledgement, and cleanup evidence succeeded with zero retries, exit 0, and no timeouts or overflows. Marker `98372fc8807c2965cb1062664614ea8c1773f240bca7fb97c2d1dcb78b9fe3f6`; snapshot `6f08ee25dc84c7cba2be78deab7eeaca8585d5fa1528795a9256e642854fac88`.

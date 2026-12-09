@@ -279,7 +279,10 @@ fixed vocabulary and no guessed cause:
   none was resolved.
 - `stage=actor_admission` — the selected runtime's install root could not be
   resolved, or the installed assets of the selected role were refused. Asset
-  refusals also include `admission_stage` to name the check.
+  refusals also include `admission_stage` to name the check. The invocation
+  boundary's refusal of a routed pair that is unsafe as argv (#465 R1-001)
+  also reports this stage with `actor_unavailable`: it happens before any
+  launch and answers the same preflight question.
 - `stage=model_probe` — the backend's own availability probe answered that the
   routed pair is unusable. `route_provider` and `route_model` name the pair that was
   actually routed (nothing else), escaped for the terminal, and `model_unavailable`

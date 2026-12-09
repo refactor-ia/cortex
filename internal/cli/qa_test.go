@@ -956,6 +956,9 @@ func TestQARunModelRefusalEscapesProfileRouteIdentity(t *testing.T) {
 	args := profileReportFixture(t)
 	// Both fields originate in a caller-owned profile; neither may emit a
 	// terminal command, a new diagnostic line, or a literal backslash escape.
+	// Since the invocation boundary refuses unsafe tokens before any launch
+	// (#465 R1-001), the hostile pair is refused as actor_unavailable with
+	// its preflight stage, and no raw control character reaches the operator.
 	route, err := json.Marshal(map[string]string{
 		"provider": "\x1b]52;c;SGVsbG8=\x07",
 		"model":    "m\n\r\x1b]0;title\x07\\tail",
@@ -966,9 +969,8 @@ func TestQARunModelRefusalEscapesProfileRouteIdentity(t *testing.T) {
 	mustOK(os.WriteFile("qa-report-scenario", []byte("model-unavailable"), 0o600))
 	stdout, stderr := &bytes.Buffer{}, &bytes.Buffer{}
 	code := Run(context.Background(), args, stdout, stderr, nil)
-	want := `route_provider=\x1b]52;c;SGVsbG8=\x07 route_model=m\x0a\x0d\x1b]0;title\x07\x5ctail` + "\n"
-	if code != exitFailure || stdout.Len() != 0 || !strings.Contains(stderr.String(), "error=model_unavailable\n") || !strings.Contains(stderr.String(), "stage=model_probe\n") || !strings.Contains(stderr.String(), want) {
-		t.Fatalf("hostile route refusal = %d stdout %q stderr %q, want %q", code, stdout.String(), stderr.String(), want)
+	if code != exitFailure || stdout.Len() != 0 || !strings.HasPrefix(stderr.String(), "error=actor_unavailable\n") || !strings.Contains(stderr.String(), "stage=actor_admission\n") {
+		t.Fatalf("hostile route refusal = %d stdout %q stderr %q, want actor_unavailable actor_admission refusal", code, stdout.String(), stderr.String())
 	}
 	for _, control := range []string{"\x1b", "\x07", "\r"} {
 		if strings.Contains(stderr.String(), control) {

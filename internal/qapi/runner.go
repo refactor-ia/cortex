@@ -46,6 +46,12 @@ func runOnce(ctx context.Context, invocation Invocation, framedInput []byte, tim
 	command.Stderr = &stderr
 	command.WaitDelay = pipeWaitDelay
 	if err := command.Start(); err != nil {
+		// A parent deadline that expires before launch surfaces as a Start
+		// error, but the deadline was still honoured (#489): report timedOut
+		// so a slow runner classifies it as a timeout, not a launch failure.
+		if errors.Is(runContext.Err(), context.DeadlineExceeded) {
+			return runFacts{timedOut: true}
+		}
 		return runFacts{launchFailed: true}
 	}
 

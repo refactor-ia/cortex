@@ -345,6 +345,19 @@ func TestRunStartFailureAndParentDeadline(t *testing.T) {
 			t.Fatalf("deadline facts = %#v after %s", facts, time.Since(started))
 		}
 	})
+	t.Run("parent deadline expired before launch", func(t *testing.T) {
+		// A slow runner can lose the race between the parent deadline and
+		// process start (#489). An already-expired deadline must still report
+		// timedOut: the deadline was honoured, and the launch failure is only
+		// the context cancellation, not a broken invocation.
+		ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+		time.Sleep(60 * time.Millisecond)
+		facts := runOnce(ctx, testInvocation(t, "block"), []byte("frame"), 30*time.Second)
+		defer cancel()
+		if !facts.timedOut || facts.launchFailed {
+			t.Fatalf("expired-deadline facts = %#v", facts)
+		}
+	})
 }
 
 func testInvocation(t *testing.T, scenario string) Invocation {

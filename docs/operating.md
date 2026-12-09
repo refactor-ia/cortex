@@ -430,6 +430,33 @@ run looks like, and where it currently stops:
    showcase closes only when a release binary completes steps 1–3 end to end and the
    report comes back with per-role findings and minority findings preserved.
 
+## Project constitution
+
+A project's `constitution.md` records its mandatory foundations: the five fixed
+sections (Stack, Conventions, Security Restrictions, Testing Standards, Technical
+Decisions), each entry either `mandatory:` with its rationale or a recommendation.
+The specification is [docs/design/project-constitution.md](design/project-constitution.md).
+
+**Initialize.** Creating a project's constitution is an explicit, human-authorized
+change: a maintainer writes the first `constitution.md` (format v1) in the project
+root as its own reviewable commit, naming the project and the amendment date in
+the metadata header. Cortex never creates it implicitly. The projected
+`cortex-constitution` skill tells every runtime to read it before planning and
+reports `read`, `not_available` (fail closed) or `conflict`.
+
+**Amend.** Changing a constitution is its own explicit, reviewable change — an
+issue and PR in projects using this workflow — with the rationale for the change.
+Agents must never mutate `constitution.md` as a side effect of unrelated work;
+`install`, `update`, `doctor` and `uninstall` only read it.
+
+**Check.** `cortex doctor` reports the working directory's constitution instance
+(`constitution=read mandatory=<n>` or `constitution=not_available reason=...`).
+This line is informational: the constitution is project content, not a
+Cortex-owned asset, so it never blocks an install.
+
+**Remove.** `cortex uninstall` removes only Cortex-owned projections. A project's
+`constitution.md` is user-owned content and is never removed or rewritten.
+
 ## Where to read more
 
 - [Architecture overview](architecture/overview.md) — the target product contract (authority).

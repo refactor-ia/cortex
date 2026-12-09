@@ -21,6 +21,7 @@ import (
 	"github.com/refactor-ia/cortex/internal/qaroute"
 	"github.com/refactor-ia/cortex/internal/runtimecompat"
 	"github.com/refactor-ia/cortex/internal/runtimematrix"
+	"github.com/refactor-ia/cortex/internal/constitution"
 	"github.com/refactor-ia/cortex/internal/runtimeprobe"
 	"github.com/refactor-ia/cortex/internal/skilldest"
 	"github.com/refactor-ia/cortex/internal/skillroot"
@@ -715,8 +716,36 @@ func doctorReport(ctx context.Context, matrix runtimematrix.Matrix, catalogRoot 
 		present := decision.Outcome != runtimematrix.OutcomeAbsent
 		output.WriteString(strings.TrimSuffix(line, "\n") + qaBackendLine(ctx, decision.ID, present, catalogRoot) + "\n")
 	}
+	output.WriteString(doctorConstitutionLine())
 	output.WriteString(doctorScopeNote)
 	return output.String()
+}
+
+// doctorConstitutionLine reports the working directory's constitution
+// instance (issue #450): present and readable, or the fail-closed reason.
+// It never blocks install: the constitution is project content, not a
+// Cortex-owned asset, and its inspection state is informational here.
+func doctorConstitutionLine() string {
+	content, err := os.ReadFile("constitution.md")
+	if err != nil {
+		return "constitution=not_available reason=absent\n"
+	}
+	inspection := constitution.Inspect(content)
+	if inspection.State == constitution.Read {
+		return fmt.Sprintf("constitution=read mandatory=%d\n", len(inspection.Document.Mandatory()))
+	}
+	return "constitution=not_available reason=" + constitutionReason(inspection.Reason) + "\n"
+}
+
+// constitutionReason keeps the reason a single diagnostic token: whitespace
+// and quoting are collapsed so the line stays machine-parseable.
+func constitutionReason(reason string) string {
+	reason = strings.ReplaceAll(reason, "\n", " ")
+	fields := strings.Fields(reason)
+	for i, f := range fields {
+		fields[i] = strings.ReplaceAll(f, " ", "_")
+	}
+	return strings.Join(fields, "_")
 }
 
 func defaultUninstallDependencies() uninstallDependencies {

@@ -97,7 +97,7 @@ func validAssessment(a projection.Assessment) bool {
 		return false
 	}
 	switch a.RuntimeID() {
-	case runtimematrix.RuntimePi, runtimematrix.RuntimeOpenCode, runtimematrix.RuntimeClaudeCode, runtimematrix.RuntimeDirectory:
+	case runtimematrix.RuntimePi, runtimematrix.RuntimeOpenCode, runtimematrix.RuntimeClaudeCode, runtimematrix.RuntimeDirectory, runtimematrix.RuntimeHermes:
 	default:
 		return false
 	}
@@ -116,10 +116,10 @@ func validFinal(plan projection.Plan) bool {
 	results, targets := plan.Results(), plan.TransactionTargets()
 	localTarget, local := plan.LocalUpdateTarget()
 	admitted := plan.UncertifiedAdmitted()
-	ids := []runtimematrix.RuntimeID{runtimematrix.RuntimePi, runtimematrix.RuntimeOpenCode, runtimematrix.RuntimeClaudeCode}
+	ids := []runtimematrix.RuntimeID{runtimematrix.RuntimePi, runtimematrix.RuntimeOpenCode, runtimematrix.RuntimeClaudeCode, runtimematrix.RuntimeHermes}
 	if len(results) == 1 && results[0].ID == runtimematrix.RuntimeDirectory {
 		// The directory projection mode (issue #341) carries exactly the single
-		// directory result BuildDirectoryTarget derived; the probed three-runtime
+		// directory result BuildDirectoryTarget derived; the probed four-runtime
 		// shape stays mandatory everywhere else.
 		if len(targets) != 1 || targets[0] != runtimematrix.RuntimeDirectory || !validResult(results[0], "", admitted) {
 			return false

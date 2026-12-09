@@ -42,11 +42,18 @@ func defaultUpdateDependencies() updateDependencies {
 
 // systemRootInputs reads only the system home and documented runtime overrides.
 func systemRootInputs() (skillroot.Inputs, error) {
+	return systemRootInputsForProfile("")
+}
+
+// systemRootInputsForProfile reads the system home, the documented runtime
+// overrides, and one explicit Hermes profile name. An empty profile names the
+// default profile, so the resolved Hermes root stays ~/.hermes.
+func systemRootInputsForProfile(profile string) (skillroot.Inputs, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return skillroot.Inputs{}, err
 	}
-	return skillroot.Inputs{Home: home, PiCodingAgentDir: os.Getenv("PI_CODING_AGENT_DIR"), ClaudeConfigDir: os.Getenv("CLAUDE_CONFIG_DIR")}, nil
+	return skillroot.Inputs{Home: home, PiCodingAgentDir: os.Getenv("PI_CODING_AGENT_DIR"), ClaudeConfigDir: os.Getenv("CLAUDE_CONFIG_DIR"), HermesProfile: profile}, nil
 }
 
 // runUpdate executes one explicit single-runtime update command: the default
@@ -56,7 +63,7 @@ func runUpdate(ctx context.Context, args []string, stdout, stderr io.Writer, run
 	return runWithUpdateDependencies(ctx, args, stdout, stderr, runner, defaultUpdateDependencies())
 }
 
-const updateHelp = "usage: cortex update --runtime <pi|opencode|claude-code> --catalog <dir> [--apply] [--adopt-guidance]\n" +
+const updateHelp = "usage: cortex update --runtime <pi|opencode|claude-code|hermes> --catalog <dir> [--apply] [--adopt-guidance] [--hermes-profile <name>]\n" +
 	"       cortex update --target-dir <dir> --catalog <dir> [--apply]\n\n" +
 	"Default mode is a read-only plan; --apply is required to write.\n" +
 	"--target-dir refreshes a previously installed directory target.\n" +
@@ -73,7 +80,7 @@ func runWithUpdateDependencies(ctx context.Context, args []string, stdout, stder
 		writeError(stderr, "invalid_command")
 		return exitUsage
 	}
-	runtimeID, catalogDir, apply, adoptGuidance, targetDir, ok := parseUpdateArgs(args[1:])
+	runtimeID, catalogDir, apply, adoptGuidance, targetDir, hermesProfile, ok := parseUpdateArgs(args[1:])
 	if !ok {
 		writeError(stderr, "invalid_command")
 		return exitUsage
@@ -81,7 +88,14 @@ func runWithUpdateDependencies(ctx context.Context, args []string, stdout, stder
 	// The runtime mode always carries a runtime ID, so its absence means the
 	// directory mode, including an empty --target-dir value.
 	if runtimeID == "" {
+		if hermesProfile != "" {
+			writeError(stderr, "invalid_command")
+			return exitUsage
+		}
 		return runDirectoryUpdate(stdout, stderr, targetDir, catalogDir, apply)
+	}
+	if hermesProfile != "" {
+		deps.resolveInputs = func() (skillroot.Inputs, error) { return systemRootInputsForProfile(hermesProfile) }
 	}
 	reports, err := probe(ctx, runner)
 	if err != nil {
@@ -137,10 +151,12 @@ func runWithUpdateDependencies(ctx context.Context, args []string, stdout, stder
 }
 
 // parseUpdateArgs accepts exactly one --runtime or one --target-dir plus one
-// --catalog and an optional --apply (Pi-only --adopt-guidance); there is no
-// default runtime or target. The two selection modes are mutually exclusive.
-func parseUpdateArgs(args []string) (runtimematrix.RuntimeID, string, bool, bool, string, bool) {
-	var runtimeID, catalogDir, targetDir string
+// --catalog and an optional --apply (Pi-only --adopt-guidance, Hermes-only
+// --hermes-profile); there is no default runtime or target. The two selection
+// modes are mutually exclusive, and --hermes-profile belongs to the runtime
+// mode only.
+func parseUpdateArgs(args []string) (runtimematrix.RuntimeID, string, bool, bool, string, string, bool) {
+	var runtimeID, catalogDir, targetDir, hermesProfile string
 	apply, adoptGuidance, runtimeSet, targetSet := false, false, false, false
 	for len(args) > 0 {
 		flag := args[0]
@@ -148,50 +164,55 @@ func parseUpdateArgs(args []string) (runtimematrix.RuntimeID, string, bool, bool
 		switch flag {
 		case "--runtime":
 			if runtimeSet || targetSet || len(args) == 0 {
-				return "", "", false, false, "", false
+				return "", "", false, false, "", "", false
 			}
 			runtimeID, args, runtimeSet = args[0], args[1:], true
 		case "--target-dir":
 			if targetSet || runtimeSet || len(args) == 0 {
-				return "", "", false, false, "", false
+				return "", "", false, false, "", "", false
 			}
 			targetDir, args, targetSet = args[0], args[1:], true
 		case "--catalog":
 			if catalogDir != "" || len(args) == 0 {
-				return "", "", false, false, "", false
+				return "", "", false, false, "", "", false
 			}
 			catalogDir, args = args[0], args[1:]
+		case "--hermes-profile":
+			if hermesProfile != "" || len(args) == 0 {
+				return "", "", false, false, "", "", false
+			}
+			hermesProfile, args = args[0], args[1:]
 		case "--apply":
 			if apply {
-				return "", "", false, false, "", false
+				return "", "", false, false, "", "", false
 			}
 			apply = true
 		case "--adopt-guidance":
 			if adoptGuidance {
-				return "", "", false, false, "", false
+				return "", "", false, false, "", "", false
 			}
 			adoptGuidance = true
 		default:
-			return "", "", false, false, "", false
+			return "", "", false, false, "", "", false
 		}
 	}
 	// A given --target-dir selects the directory mode even when its value is
 	// empty, so the target check refuses it rather than the runtime mode.
 	if targetSet {
 		if catalogDir == "" || adoptGuidance {
-			return "", "", false, false, "", false
+			return "", "", false, false, "", "", false
 		}
-		return "", catalogDir, apply, false, targetDir, true
+		return "", catalogDir, apply, false, targetDir, "", true
 	}
 	switch runtimematrix.RuntimeID(runtimeID) {
-	case runtimematrix.RuntimePi, runtimematrix.RuntimeOpenCode, runtimematrix.RuntimeClaudeCode:
+	case runtimematrix.RuntimePi, runtimematrix.RuntimeOpenCode, runtimematrix.RuntimeClaudeCode, runtimematrix.RuntimeHermes:
 	default:
-		return "", "", false, false, "", false
+		return "", "", false, false, "", "", false
 	}
 	if catalogDir == "" || (adoptGuidance && runtimematrix.RuntimeID(runtimeID) != runtimematrix.RuntimePi) {
-		return "", "", false, false, "", false
+		return "", "", false, false, "", "", false
 	}
-	return runtimematrix.RuntimeID(runtimeID), catalogDir, apply, adoptGuidance, "", true
+	return runtimematrix.RuntimeID(runtimeID), catalogDir, apply, adoptGuidance, "", hermesProfile, true
 }
 
 // buildUpdateCandidate builds the validated bundle-bound candidate for the

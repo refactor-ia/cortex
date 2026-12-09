@@ -57,43 +57,83 @@ func runWithInstallDependencies(ctx context.Context, args []string, stdout, stde
 // runInstallCommand dispatches the probed install and the directory projection
 // mode (issue #341). The directory mode takes no runtime observation: the
 // caller names an absolute, existing directory and the transaction applies
-// inside it with the same guarantees as a probed install.
+// inside it with the same guarantees as a probed install. A probed install may
+// instead name one Hermes profile (--hermes-profile, issue #303): the profile
+// only changes the Hermes root; every other runtime ignores it.
 func runInstallCommand(ctx context.Context, args []string, stdout, stderr io.Writer, runner runtimeprobe.Runner, deps installDependencies) int {
-	target, ok, err := parseTargetDir(args[1:])
+	target, targetSet, profile, err := parseInstallArgs(args[1:])
 	if err != nil {
 		writeError(stderr, "invalid_command")
 		return exitUsage
 	}
-	if !ok {
-		return runInstall(ctx, stdout, stderr, runner, args[0], deps)
+	// A given --target-dir selects the directory mode even when its value is
+	// empty, so the target check refuses it rather than the probed install.
+	if targetSet {
+		if profile != "" {
+			writeError(stderr, "invalid_command")
+			return exitUsage
+		}
+		return runDirectoryInstall(stdout, stderr, target, deps)
 	}
-	return runDirectoryInstall(stdout, stderr, target, deps)
+	if profile != "" {
+		deps.resolveRoot = hermesProfileResolver(profile, deps.home)
+	}
+	return runInstall(ctx, stdout, stderr, runner, args[0], deps)
 }
 
-// parseTargetDir accepts --target-dir <path> and --target-dir=<path>. It
-// reports ok=false when the flag is absent so the probed install keeps its
-// zero-argument shape.
-func parseTargetDir(args []string) (string, bool, error) {
+// parseInstallArgs accepts at most one --target-dir <path> and at most one
+// --hermes-profile <name> after the install command; install takes no other
+// flags. A missing --target-dir value is an error so an unset shell variable
+// never becomes the probed install.
+func parseInstallArgs(args []string) (string, bool, string, error) {
+	target, profile, targetSet := "", "", false
 	for index := 0; index < len(args); index++ {
 		argument := args[index]
-		value := ""
 		if strings.HasPrefix(argument, "--target-dir=") {
-			value = strings.TrimPrefix(argument, "--target-dir=")
-		} else if argument == "--target-dir" {
-			if index+1 >= len(args) {
-				return "", true, errors.New("missing --target-dir value")
+			if targetSet {
+				return "", false, "", errors.New("duplicate --target-dir")
 			}
-			value = args[index+1]
+			target, targetSet = strings.TrimPrefix(argument, "--target-dir="), true
+		} else if argument == "--target-dir" {
+			if targetSet || index+1 >= len(args) {
+				return "", false, "", errors.New("missing --target-dir value")
+			}
+			target, args, targetSet = args[index+1], args[index+2:], true
+			index--
+		} else if strings.HasPrefix(argument, "--hermes-profile=") {
+			if profile != "" {
+				return "", false, "", errors.New("duplicate --hermes-profile")
+			}
+			profile = strings.TrimPrefix(argument, "--hermes-profile=")
+		} else if argument == "--hermes-profile" {
+			if profile != "" || index+1 >= len(args) {
+				return "", false, "", errors.New("missing --hermes-profile value")
+			}
+			profile = args[index+1]
 			index++
 		} else {
-			return "", false, errors.New("unknown install argument")
+			return "", false, "", errors.New("unknown install argument")
 		}
-		// Path validity (absolute, clean, existing) is refused by
-		// runDirectoryInstall as invalid_target so every malformed path shares
-		// one explicit diagnostic.
-		return value, true, nil
+		if targetSet && profile != "" {
+			return "", false, "", errors.New("--target-dir and --hermes-profile are mutually exclusive")
+		}
 	}
-	return "", false, nil
+	// Path validity (absolute, clean, existing) is refused by
+	// runDirectoryInstall as invalid_target so every malformed path shares
+	// one explicit diagnostic.
+	return target, targetSet, profile, nil
+}
+
+// hermesProfileResolver resolves roots with one explicit Hermes profile name.
+// The profile only changes the Hermes root; every other runtime ignores it.
+func hermesProfileResolver(profile string, home func() (string, error)) func(skilldest.Plan) (skillroot.Plan, error) {
+	return func(symbolic skilldest.Plan) (skillroot.Plan, error) {
+		homeDir, err := home()
+		if err != nil {
+			return skillroot.Plan{}, err
+		}
+		return skillroot.Resolve(symbolic, skillroot.Inputs{Home: homeDir, PiCodingAgentDir: os.Getenv("PI_CODING_AGENT_DIR"), ClaudeConfigDir: os.Getenv("CLAUDE_CONFIG_DIR"), HermesProfile: profile})
+	}
 }
 
 // validTargetDir is the one path check shared by every command that consumes

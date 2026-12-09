@@ -49,7 +49,7 @@ func Validate(plan Plan) error {
 	if plan.directoryTarget {
 		return validateDirectoryTarget(plan)
 	}
-	if !validFingerprint(plan.SnapshotFingerprint) || plan.Results == nil || len(plan.Results) != 3 {
+	if !validFingerprint(plan.SnapshotFingerprint) || plan.Results == nil || len(plan.Results) != 4 {
 		return errors.New("adapter plan: invalid plan")
 	}
 
@@ -57,6 +57,7 @@ func Validate(plan Plan) error {
 		runtimematrix.RuntimePi,
 		runtimematrix.RuntimeOpenCode,
 		runtimematrix.RuntimeClaudeCode,
+		runtimematrix.RuntimeHermes,
 	}
 	targets := make([]runtimematrix.RuntimeID, 0, len(plan.Results))
 	admitted := make([]runtimematrix.RuntimeID, 0, len(plan.Results))
@@ -228,7 +229,7 @@ func BuildDirectoryTarget(snapshotFingerprint string) (Plan, error) {
 
 func supportedLocalTarget(target runtimematrix.RuntimeID) bool {
 	switch target {
-	case runtimematrix.RuntimePi, runtimematrix.RuntimeOpenCode, runtimematrix.RuntimeClaudeCode:
+	case runtimematrix.RuntimePi, runtimematrix.RuntimeOpenCode, runtimematrix.RuntimeClaudeCode, runtimematrix.RuntimeHermes:
 		return true
 	default:
 		return false

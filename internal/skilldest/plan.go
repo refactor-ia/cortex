@@ -24,7 +24,8 @@ const (
 	// RootKindDirectory is the caller-owned directory root of the directory
 	// projection target (issue #341). Unlike the symbolic user roots, the
 	// caller supplies the absolute path and owns its existence.
-	RootKindDirectory RootKind = "directory"
+	RootKindDirectory      RootKind = "directory"
+	RootKindHermesProfile  RootKind = "hermes-profile"
 )
 
 // Plan is an immutable, non-materializing destination plan.
@@ -163,6 +164,8 @@ func rootFor(runtime runtimematrix.RuntimeID) (RootKind, bool) {
 		return RootKindClaudeCodeUser, true
 	case runtimematrix.RuntimeDirectory:
 		return RootKindDirectory, true
+	case runtimematrix.RuntimeHermes:
+		return RootKindHermesProfile, true
 	default:
 		return "", false
 	}

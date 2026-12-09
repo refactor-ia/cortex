@@ -53,9 +53,9 @@ type source struct {
 }
 
 var builtInAdmissions = []admission{{
-	id:             "catalog.1.cb6c8289cc0d4d3fd043328550bd7a2ae2b363445a7a203bce96e46c033ed432",
+	id:             "catalog.1.3323d2e77cc495435467402e5b61fa1e6e8c6efaf478160fdee775a6ca7f4b57",
 	catalogVersion: 1,
-	fingerprint:    "cb6c8289cc0d4d3fd043328550bd7a2ae2b363445a7a203bce96e46c033ed432",
+	fingerprint:    "3323d2e77cc495435467402e5b61fa1e6e8c6efaf478160fdee775a6ca7f4b57",
 }}
 
 // BuiltInSource returns Cortex's compiled release catalog policy.

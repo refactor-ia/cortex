@@ -71,7 +71,9 @@ EXPECTED_FILES = {
         "internal/cli/qasetup_test.go",
         "internal/cli/workdir.go",
         "catalog/families/documentation/capabilities/odd-roadmap.json",
+        "catalog/families/documentation/capabilities/constitution.json",
         "catalog/families/documentation/sources/odd-roadmap.md",
+        "catalog/families/documentation/sources/constitution.md",
         "internal/builtinassets/catalog/families/documentation/capabilities/odd-roadmap.json",
         "internal/builtinassets/catalog/families/documentation/sources/odd-roadmap.md",
         "catalog/families/documentation/capabilities/guide-writing.json",
@@ -156,6 +158,8 @@ EXPECTED_FILES = {
         "internal/builtinassets/catalog/families/quality-assurance/sources/test-runner.md",
 		"internal/cli/directory_qa_test.go",
 		"internal/cli/doctor_directory_test.go",
+		"internal/builtinassets/catalog/families/documentation/capabilities/constitution.json",
+		"internal/builtinassets/catalog/families/documentation/sources/constitution.md",
 		"internal/constitution/constitution.go",
 		"internal/constitution/constitution_test.go",
 		"internal/cli/directory_lifecycle_test.go",
@@ -489,36 +493,36 @@ class CommunityPolicyTests(unittest.TestCase):
                                 )
                         )
 
-                self.assertEqual(len(EXPECTED_FILES), 432)
-                self.assertEqual(len(actual_files), 432)
-                self.assertEqual(len(EXPECTED_FILES), 432)
-                self.assertEqual(len(actual_files), 432)
-                self.assertEqual(len(EXPECTED_FILES), 432)
-                self.assertEqual(len(actual_files), 432)
-                self.assertEqual(len(EXPECTED_FILES), 432)
-                self.assertEqual(len(actual_files), 432)
-                self.assertEqual(len(EXPECTED_FILES), 432)
-                self.assertEqual(len(actual_files), 432)
-                self.assertEqual(len(EXPECTED_FILES), 432)
-                self.assertEqual(len(actual_files), 432)
-                self.assertEqual(len(EXPECTED_FILES), 432)
-                self.assertEqual(len(actual_files), 432)
-                self.assertEqual(len(EXPECTED_FILES), 432)
-                self.assertEqual(len(actual_files), 432)
-                self.assertEqual(len(EXPECTED_FILES), 432)
-                self.assertEqual(len(actual_files), 432)
-                self.assertEqual(len(EXPECTED_FILES), 432)
-                self.assertEqual(len(actual_files), 432)
-                self.assertEqual(len(EXPECTED_FILES), 432)
-                self.assertEqual(len(actual_files), 432)
-                self.assertEqual(len(EXPECTED_FILES), 432)
-                self.assertEqual(len(actual_files), 432)
-                self.assertEqual(len(EXPECTED_FILES), 432)
-                self.assertEqual(len(actual_files), 432)
-                self.assertEqual(len(EXPECTED_FILES), 432)
-                self.assertEqual(len(actual_files), 432)
-                self.assertEqual(len(EXPECTED_FILES), 432)
-                self.assertEqual(len(actual_files), 432)
+                self.assertEqual(len(EXPECTED_FILES), 436)
+                self.assertEqual(len(actual_files), 436)
+                self.assertEqual(len(EXPECTED_FILES), 436)
+                self.assertEqual(len(actual_files), 436)
+                self.assertEqual(len(EXPECTED_FILES), 436)
+                self.assertEqual(len(actual_files), 436)
+                self.assertEqual(len(EXPECTED_FILES), 436)
+                self.assertEqual(len(actual_files), 436)
+                self.assertEqual(len(EXPECTED_FILES), 436)
+                self.assertEqual(len(actual_files), 436)
+                self.assertEqual(len(EXPECTED_FILES), 436)
+                self.assertEqual(len(actual_files), 436)
+                self.assertEqual(len(EXPECTED_FILES), 436)
+                self.assertEqual(len(actual_files), 436)
+                self.assertEqual(len(EXPECTED_FILES), 436)
+                self.assertEqual(len(actual_files), 436)
+                self.assertEqual(len(EXPECTED_FILES), 436)
+                self.assertEqual(len(actual_files), 436)
+                self.assertEqual(len(EXPECTED_FILES), 436)
+                self.assertEqual(len(actual_files), 436)
+                self.assertEqual(len(EXPECTED_FILES), 436)
+                self.assertEqual(len(actual_files), 436)
+                self.assertEqual(len(EXPECTED_FILES), 436)
+                self.assertEqual(len(actual_files), 436)
+                self.assertEqual(len(EXPECTED_FILES), 436)
+                self.assertEqual(len(actual_files), 436)
+                self.assertEqual(len(EXPECTED_FILES), 436)
+                self.assertEqual(len(actual_files), 436)
+                self.assertEqual(len(EXPECTED_FILES), 436)
+                self.assertEqual(len(actual_files), 436)
                 self.assertEqual(actual_files, EXPECTED_FILES)
 
                 gitignore_entries = set(read_text(".gitignore").splitlines())

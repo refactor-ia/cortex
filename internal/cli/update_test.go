@@ -175,7 +175,7 @@ func TestUpdatePreviewAndApplyPerRuntime(t *testing.T) {
 				t.Fatalf("Pi state = v%d with %d artifacts, want canonical v2 actors and fourteen skills", manifest.SchemaVersion(), len(manifest.Artifacts()))
 			}
 			if target != runtimematrix.RuntimePi && (manifest.SchemaVersion() != 1 || len(manifest.Artifacts()) != 14) {
-				t.Fatalf("native state = v%d with %d artifacts, want canonical v1 skills (now thirteen)", manifest.SchemaVersion(), len(manifest.Artifacts()))
+				t.Fatalf("native state = v%d with %d artifacts, want canonical v1 skills (now fourteen)", manifest.SchemaVersion(), len(manifest.Artifacts()))
 			}
 			updateUnchanged(t, fixture, target, string(config), configMode)
 		})

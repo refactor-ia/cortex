@@ -472,32 +472,7 @@ func encodeReportInput(route qaroute.ResolvedRoute, backendID, actorSHA256, skil
 	if !ok {
 		return nil, fmt.Errorf("invalid report input")
 	}
-	fields := []string{
-		"input_contract " + InputContractFor(backendID),
-		"role " + string(route.Role),
-		"actor_contract " + qaactor.ActorContractVersion,
-		"actor_sha256 " + actorSHA256,
-		"skill_contract " + skillContractFor(backendID),
-		"skill_sha256 " + skillSHA256,
-	}
-	// The identity block records how the skill reached the role, and it
-	// records it only where there is something to record. Pi's frame is
-	// unchanged down to the byte: it has one delivery, it always had it, and
-	// a field asserting the absence of the other would be a new claim in an
-	// old receipt rather than a new fact.
-	if inlineSkill {
-		fields = append(fields, "skill_delivery "+skillDeliveryInline)
-	}
-	identity := []byte(strings.Join(append(fields,
-		"route_policy "+route.PolicyVersion,
-		"route_backend "+route.Backend,
-		"route_provider "+route.Provider,
-		"route_model "+route.Model,
-		"route_effort "+route.Effort,
-		"route_profile "+route.ProfileID,
-		"route_profile_sha256 "+route.ProfileSHA256,
-		"route_override_fields "+strings.Join(route.OverrideFields, ","),
-	), "\n"))
+	identity := []byte(strings.Join(reportFrameIdentity(route, backendID, actorSHA256, skillSHA256), "\n"))
 	opening := len("/skill:cortex-") + len(route.Role) + 1
 	if inlineSkill {
 		opening = sectionSize("skill", skill) + 1
@@ -518,6 +493,40 @@ func encodeReportInput(route qaroute.ResolvedRoute, backendID, actorSHA256, skil
 	frame = appendSection(frame, "identity", identity)
 	frame = appendSection(frame, "task", task)
 	return appendSection(frame, "result", []byte(instruction)), nil
+}
+
+// reportFrameIdentity is the one definition of the report frame's identity
+// block: the frame emits these fields verbatim in its identity section, and a
+// finding derived from that framed result digests them (see Finding.Identity).
+// Task and evidence are payload rather than identity, so they are not here.
+//
+// The block records how the skill reached the role, and it records it only
+// where there is something to record. Pi's frame is unchanged down to the
+// byte: it has one delivery, it always had it, and a field asserting the
+// absence of the other would be a new claim in an old receipt rather than a
+// new fact.
+func reportFrameIdentity(route qaroute.ResolvedRoute, backendID, actorSHA256, skillSHA256 string) []string {
+	fields := []string{
+		"input_contract " + InputContractFor(backendID),
+		"role " + string(route.Role),
+		"actor_contract " + qaactor.ActorContractVersion,
+		"actor_sha256 " + actorSHA256,
+		"skill_contract " + skillContractFor(backendID),
+		"skill_sha256 " + skillSHA256,
+	}
+	if qaroute.InlinesSkillText(backendID) {
+		fields = append(fields, "skill_delivery "+skillDeliveryInline)
+	}
+	return append(fields,
+		"route_policy "+route.PolicyVersion,
+		"route_backend "+route.Backend,
+		"route_provider "+route.Provider,
+		"route_model "+route.Model,
+		"route_effort "+route.Effort,
+		"route_profile "+route.ProfileID,
+		"route_profile_sha256 "+route.ProfileSHA256,
+		"route_override_fields "+strings.Join(route.OverrideFields, ","),
+	)
 }
 
 // parseReportStream extracts one substantive report from a Pi JSON event

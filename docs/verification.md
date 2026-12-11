@@ -118,12 +118,14 @@ Pi guidance refusal and OpenCode stay experimental and were not rechecked here.
 
 ### Beta1 capability invocation evidence (candidate rc.2)
 
-Recorded 2026-12-04 on the same rc.2 archives. One real Claude Code invocation per capability and platform: 24 of 24 combinations pass.
+Recorded 2026-12-04 on the same rc.2 archives; every statement below is operator-reported. One real Claude Code invocation per capability and platform ran: 24 of 24 combinations passed.
 
-- **Setup:** fresh empty project, archive checksum-verified before extraction, `cortex install --target-dir <project>/.claude` (12 skills), then `claude -p "<prompt>" --setting-sources project --output-format stream-json --verbose` from the project. With `--setting-sources project`, an empty project lists no Cortex skill, so user-scope skills on the hosts cannot stand in for the candidate.
+**This record is aggregate only, so it does not close the per-combination requirement.** It holds no per-combination prompt, command, exit status or bounded output, and no per-combination record for rc.2 exists elsewhere on this page. The [declared matrix](#beta1-declared-matrix) requirement — one real capability invocation per supported combination, "with command, exit status and bounded redacted output" (#426) — therefore cannot be audited from this page and is not satisfied by this section. Closing it needs a re-run of the 24 combinations that keeps, for each one, the capability prompt, the exact command, the exit status and the bounded redacted output.
+
+- **Setup:** fresh empty project, archive checksum-verified before extraction, `cortex install --target-dir <project>/.claude` (12 skills), then `claude -p "<prompt>" --setting-sources project --output-format stream-json --verbose` from the project. With `--setting-sources project`, an empty project lists no Cortex skill, so user-scope skills on the hosts cannot stand in for the candidate. The `<prompt>` placeholder stands for the twelve per-capability inputs, which this record does not carry.
 - **Runtimes and route:** Claude Code 2.1.336 (macOS ARM64) and 2.1.316 (Linux AMD64); the user's default model, `claude-opus-5`, on both. The route is user-owned context, not a certified pairing.
-- **Pass criterion:** exit 0, the skill listed at session start, a `Skill` tool call naming `cortex-<name>`, a final result with `is_error=false`, and a non-empty answer on the given input. Every capability received a small read-only input. No call was retried.
-- **Observed:** all twelve capabilities pass on both platforms. On macOS, `cortex-guide-writing` attempted a file write that headless Claude Code denied; it answered in text and the criterion held.
+- **Pass criterion:** exit 0, the skill listed at session start, a `Skill` tool call naming `cortex-<name>`, a final result with `is_error=false`, and a non-empty answer on the given input. Every capability received a small read-only input. The operator reported no retried call; no per-run log on this page records that either.
+- **Operator-reported outcome:** all twelve capabilities pass on both platforms. On macOS, `cortex-guide-writing` attempted a file write that headless Claude Code denied; it answered in text and the criterion held.
 
 ### Beta1 QA journey evidence (candidate rc.2)
 
@@ -139,7 +141,7 @@ The first attempt used a catalog path through macOS's `/var` symlink: `qa setup`
 
 ### Beta1 published release
 
-[v0.1.0-beta.1](https://github.com/refactor-ia/cortex/releases/tag/v0.1.0-beta.1) was published on 2026-12-04 as an uncertified prerelease from commit `6672c66d1a214eee868ab5289f8ad2bf36895121`. It differs from rc.2 only in verification documentation; the embedded catalog is unchanged. Archive SHA-256: darwin_arm64 `c0a654e959b5bb0c228289e0b546b6ad07222aa9c9bffa37ba72dc634c5191cc`, linux_amd64 `093db983695c6c45668c288d956b8416dac1d48f940b83ec5545bccdf2ad643f`.
+[v0.1.0-beta.1](https://github.com/refactor-ia/cortex/releases/tag/v0.1.0-beta.1) was published on 2026-12-04 as an uncertified prerelease from commit `6672c66d1a214eee868ab5289f8ad2bf36895121`. It differs from rc.2 only in verification documentation; the embedded catalog is unchanged. That equivalence is checkable in the repository: `git diff --name-only b484760 6672c66` lists only `docs/verification.md` (27 insertions, 6 deletions), so no capability or catalog content changed; the [beta2 record](#beta2-published-release) below states the beta1 build carries catalog fingerprint `cb6c8289`, the same one rc.2 records. Archive SHA-256: darwin_arm64 `c0a654e959b5bb0c228289e0b546b6ad07222aa9c9bffa37ba72dc634c5191cc`, linux_amd64 `093db983695c6c45668c288d956b8416dac1d48f940b83ec5545bccdf2ad643f`.
 
 - The tag resolves to that commit; the five downloaded assets pass `SHA256SUMS` and are byte-identical to the built ones.
 - The lifecycle check on this build passes 15/15 on macOS ARM64.

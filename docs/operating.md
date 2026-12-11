@@ -268,6 +268,17 @@ backend. It reads through the same resolution `qa run` uses and writes nothing; 
 missing or invalid profile ends in the same `profile_invalid` diagnostic and exit
 code as `qa run`.
 
+## Resolve QA evaluation criteria
+
+Criteria resolution is caller-first. A caller-supplied criterion is authoritative
+and keeps its supplied position; the role criteria of the task type (one of the
+six QA role IDs) follow in role-catalog order, and a criterion the caller already
+named is not repeated. Matching is exact. Resolution returns one typed outcome
+rather than a guessed default: `resolved` with the combined criteria, `unknown`
+when the task type is not one of the six roles, or `ambiguous` when the request
+carries more than one caller source or the same criterion with conflicting
+content. The `unknown` and `ambiguous` outcomes carry no criteria.
+
 ## Read a qa run refusal
 
 A `qa run` refusal names the preflight question that refused it (#374), using one

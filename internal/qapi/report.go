@@ -154,7 +154,10 @@ func runLocalReport(ctx context.Context, request ReportRequest, backend Backend)
 	}
 	invocation, err := backend.BuildInvocation(route, paths)
 	if err != nil {
-		return "", qaadmission.CodeActorUnavailable, err
+		// The binding paths were already validated above and the actor is
+		// installed, so this refusal is about the route: a provider, model,
+		// or effort that cannot be a single safe argv token (#473).
+		return "", qaadmission.CodeRouteInvalid, err
 	}
 	frame, err := backend.EncodeInput(route, assets.ActorSHA256(), assets.SkillSHA256(), []byte(assets.SkillText()), request.Task)
 	if err == nil {

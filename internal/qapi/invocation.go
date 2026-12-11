@@ -116,5 +116,16 @@ func validRouteFor(route qaroute.ResolvedRoute, backendID string) bool {
 	// and receipt; the pinned model's availability was verified at preflight.
 	// Provider, model and effort can reach argv, so all must be safe argv
 	// tokens (#465).
+	//
+	// R3-002 decision (#473): this boundary does not bind provider, model, or
+	// effort back to ProfileSHA256. The route value is produced by
+	// qaroute.Resolve in this same call chain and never crosses a boundary a
+	// caller controls, so a mutation that keeps every value a safe token is
+	// reachable only from code already running in-process. Binding it here
+	// would mean carrying the verified profile snapshot into an argv-token
+	// boundary and re-running the route policy's own resolution, duplicating
+	// that decision in a layer that owns tokens, not routing. An unsafe value
+	// is still refused below, and the profile digest keeps the frame and
+	// receipt attributable to the profile that was read.
 	return qaroute.SafeArgvToken(route.Provider) && qaroute.SafeArgvToken(route.Model) && qaroute.SafeArgvToken(route.Effort)
 }

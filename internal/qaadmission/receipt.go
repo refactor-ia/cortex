@@ -35,6 +35,7 @@ const (
 	CodeProfileInvalid            Code   = "profile_invalid"
 	CodeRouteIncomplete           Code   = "route_incomplete"
 	CodeRouteDisallowed           Code   = "route_disallowed"
+	CodeRouteInvalid              Code   = "route_invalid"
 	CodeNonNaNRoute               Code   = "non_nan_route"
 	CodeModelUnavailable          Code   = "model_unavailable"
 	CodeAuthNotReady              Code   = "auth_not_ready"
@@ -65,6 +66,7 @@ var terminalCodes = []Code{
 	CodeProfileInvalid,
 	CodeRouteIncomplete,
 	CodeRouteDisallowed,
+	CodeRouteInvalid,
 	CodeNonNaNRoute,
 	CodeModelUnavailable,
 	CodeAuthNotReady,

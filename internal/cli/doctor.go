@@ -559,13 +559,11 @@ func qaRefusalStage(code string, err error) string {
 		return qaStageActorAdmission
 	}
 	switch code {
-	case "profile_invalid", "route_incomplete", "route_disallowed", "non_nan_route":
+	case "profile_invalid", "route_incomplete", "route_disallowed", "route_invalid", "non_nan_route":
+		// A route that is unsafe as argv is a route question, not an actor
+		// one: the actor is installed and the route is not usable (#473).
 		return qaStageRouteResolution
 	case string(qaadmission.CodeActorUnavailable):
-		// The invocation boundary refuses an unsafe routed pair with this
-		// code before any launch (#465 R1-001); that refusal is preflight and
-		// names the actor admission stage like every other typed refusal of
-		// the same family.
 		return qaStageActorAdmission
 	}
 	return ""

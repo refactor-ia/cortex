@@ -957,8 +957,8 @@ func TestQARunModelRefusalEscapesProfileRouteIdentity(t *testing.T) {
 	// Both fields originate in a caller-owned profile; neither may emit a
 	// terminal command, a new diagnostic line, or a literal backslash escape.
 	// Since the invocation boundary refuses unsafe tokens before any launch
-	// (#465 R1-001), the hostile pair is refused as actor_unavailable with
-	// its preflight stage, and no raw control character reaches the operator.
+	// (#465 R1-001), the hostile pair is refused as route_invalid with its
+	// route-resolution stage: the actor is fine and the route is not (#473).
 	route, err := json.Marshal(map[string]string{
 		"provider": "\x1b]52;c;SGVsbG8=\x07",
 		"model":    "m\n\r\x1b]0;title\x07\\tail",
@@ -969,8 +969,8 @@ func TestQARunModelRefusalEscapesProfileRouteIdentity(t *testing.T) {
 	mustOK(os.WriteFile("qa-report-scenario", []byte("model-unavailable"), 0o600))
 	stdout, stderr := &bytes.Buffer{}, &bytes.Buffer{}
 	code := Run(context.Background(), args, stdout, stderr, nil)
-	if code != exitFailure || stdout.Len() != 0 || !strings.HasPrefix(stderr.String(), "error=actor_unavailable\n") || !strings.Contains(stderr.String(), "stage=actor_admission\n") {
-		t.Fatalf("hostile route refusal = %d stdout %q stderr %q, want actor_unavailable actor_admission refusal", code, stdout.String(), stderr.String())
+	if code != exitFailure || stdout.Len() != 0 || !strings.HasPrefix(stderr.String(), "error=route_invalid\n") || !strings.Contains(stderr.String(), "stage=route_resolution\n") {
+		t.Fatalf("hostile route refusal = %d stdout %q stderr %q, want route_invalid route_resolution refusal", code, stdout.String(), stderr.String())
 	}
 	for _, control := range []string{"\x1b", "\x07", "\r"} {
 		if strings.Contains(stderr.String(), control) {
@@ -1063,31 +1063,95 @@ func TestQARunNamesThePreflightRefusalStage(t *testing.T) {
 }
 
 // TestQARunModelProbeEscapesTheRoutedPair pins the safety half of S4/S5: the
-// routed provider/model come from a caller-owned profile file, so they are
-// refused before launch and never reach the operator's terminal unescaped. The profile is
-// staged in the disposable catalog copy, never in the repository catalog.
+// routed provider/model come from a caller-owned profile file. A pair that is
+// unsafe as argv is refused as route_invalid at the route boundary (#473), and
+// a pair that is safe as argv but hostile on a terminal is escaped on the
+// probe-stage line that prints it, so the model is positively proven escaped
+// instead of only absent from a refusal. The profile is staged in the
+// disposable catalog copy, never in the repository catalog.
 func TestQARunModelProbeEscapesTheRoutedPair(t *testing.T) {
-	args := reportFixture(t)
-	catalogRoot := filepath.Join(must(os.Getwd()), "catalog-copy")
-	mustOK(os.CopyFS(catalogRoot, os.DirFS(qaCatalogArgument(args))))
-	for index, arg := range args {
-		if arg == "--catalog" && index+1 < len(args) {
-			args[index+1] = catalogRoot
-		}
+	unsafeRoute, err := json.Marshal(map[string]string{
+		"provider": "\x1b]52;c;SGVsbG8=\x07",
+		"model":    "m\n\r\x1b]0;title\x07\\tail",
+		"effort":   "low",
+	})
+	mustOK(err)
+	terminalHostileRoute, err := json.Marshal(map[string]string{
+		"provider": "example-provider",
+		// U+202E is a right-to-left override: safe as an argv token, hostile
+		// on a terminal, so it must reach the probe and be escaped there.
+		"model":  "evil\u202emodel",
+		"effort": "low",
+	})
+	mustOK(err)
+	unsafeEffortRoute, err := json.Marshal(map[string]string{
+		"provider": "example-provider",
+		"model":    "example-model",
+		// A leading '-' is option-shaped, so the effort alone makes the route
+		// unusable as argv (#473): the refusal must not depend on one field.
+		"effort": "--evil",
+	})
+	mustOK(err)
+	profileBody := func(route []byte) string {
+		return fmt.Sprintf(`{"schemaVersion":1,"defaultProfile":"fleet-default","profiles":{"fleet-default":{"routes":{"requirements-analyst":{"pi":%s}}}}}`, route)
 	}
-	qaProfileBodyFixture(t, catalogRoot, `{"schemaVersion":1,"defaultProfile":"fleet-default","profiles":{"fleet-default":{"routes":{"requirements-analyst":{"pi":{"provider":"example-provider","model":"evil\u001b[2Jmodel","effort":"low"}}}}}}`)
-	mustOK(os.WriteFile("qa-report-scenario", []byte("model-unavailable"), 0o600))
-	stderr, code := runQARefusal(t, args)
-	// #465 R1-001: a model that is unsafe as argv is refused at the invocation
-	// boundary, before any launch; the run reports that as actor_unavailable.
-	if code != exitFailure || !strings.HasPrefix(stderr, "error=actor_unavailable\n") || strings.Contains(stderr, "\x1b") {
-		t.Fatalf("hostile routed pair = %d stderr %q, want escaped actor_unavailable refusal", code, stderr)
+	cases := []struct {
+		name, profile, wantCode, wantStage string
+		wantModelLine                      string
+	}{
+		{
+			name: "an unsafe routed pair is refused as a route", profile: profileBody(unsafeRoute),
+			wantCode: "route_invalid", wantStage: "route_resolution",
+		},
+		{
+			name: "an option-shaped effort alone is refused as a route", profile: profileBody(unsafeEffortRoute),
+			wantCode: "route_invalid", wantStage: "route_resolution",
+		},
+		{
+			name: "a safe but terminal-hostile model is escaped where it is printed", profile: profileBody(terminalHostileRoute),
+			wantCode: "model_unavailable", wantStage: "model_probe",
+			wantModelLine: `route_model=evil\xe2\x80\xaemodel`,
+		},
 	}
-	if strings.Contains(stderr, "evil") && !strings.Contains(stderr, `route_model=evil\x1b[2Jmodel`) {
-		t.Fatalf("stderr %q names the routed model without the probe-stage escaping", stderr)
-	}
-	if _, err := os.Stat("qa-report-frame"); !os.IsNotExist(err) {
-		t.Fatal("a hostile routed model must not launch the backend")
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			args := reportFixture(t)
+			catalogRoot := filepath.Join(must(os.Getwd()), "catalog-copy")
+			mustOK(os.CopyFS(catalogRoot, os.DirFS(qaCatalogArgument(args))))
+			for index, arg := range args {
+				if arg == "--catalog" && index+1 < len(args) {
+					args[index+1] = catalogRoot
+				}
+			}
+			qaProfileBodyFixture(t, catalogRoot, tc.profile)
+			mustOK(os.WriteFile("qa-report-scenario", []byte("model-unavailable"), 0o600))
+			cwd := must(os.Getwd())
+			before := qaFixtureFingerprint(t, os.Getenv("HOME"), cwd)
+			stdout, stderr := &bytes.Buffer{}, &bytes.Buffer{}
+			code := Run(context.Background(), args, stdout, stderr, nil)
+			if code != exitFailure || stdout.Len() != 0 {
+				t.Fatalf("refused run = %d stdout %q, want failure with empty stdout", code, stdout.String())
+			}
+			got := stderr.String()
+			wantPrefix := "error=" + tc.wantCode + "\n" + qaReportNote + "stage=" + tc.wantStage + "\n"
+			if !strings.HasPrefix(got, wantPrefix) {
+				t.Fatalf("stderr %q does not start with %q", got, wantPrefix)
+			}
+			if tc.wantModelLine != "" && !strings.Contains(got, tc.wantModelLine+"\n") {
+				t.Fatalf("stderr %q does not positively print %q", got, tc.wantModelLine)
+			}
+			for _, control := range []string{"\x1b", "\x07", "\r", "\u202e"} {
+				if strings.Contains(got, control) {
+					t.Fatalf("refusal contains raw terminal control %q: %q", control, got)
+				}
+			}
+			if _, err := os.Stat("qa-report-frame"); !os.IsNotExist(err) {
+				t.Fatal("a refused routed pair must not launch report execution")
+			}
+			if after := qaFixtureFingerprint(t, os.Getenv("HOME"), cwd); after != before {
+				t.Fatalf("a refused run changed the fixture tree:\nbefore:\n%s\nafter:\n%s", before, after)
+			}
+		})
 	}
 }
 

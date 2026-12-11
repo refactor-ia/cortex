@@ -176,7 +176,7 @@ The first attempt used a catalog path through macOS's `/var` symlink: `qa setup`
 - An independent review of the four merged changes that carry no other reviewer (the `route_invalid` refusal, this record's boundary correction, the criteria resolution package and the `pr-description` skill) found no blocker; its two advisories were closed by tests and a message correction before this release.
 - Fleet deployment: Mac, agent-dev, agent-gentle, nan and tars verified at this revision, with each host's catalog directory refreshed and the user-owned catalog configuration preserved; every runtime update plan reports all artifacts unchanged.
 
-Limits: no real-model invocation was run for this release. The per-combination beta1 evidence, the per-host bridge parity matrix (E11) and any use of the finding aggregation from a command remain open. One merged pull request in this release exceeds the 400-line review budget (453 added lines, 297 of them tests); the exception is recorded on that pull request and awaits maintainer confirmation.
+Limits: no real-model invocation was run for this release. The per-combination beta1 evidence, the per-host bridge parity matrix (E11) and any use of the finding aggregation from a command remain open. One merged pull request in this release exceeds the 400-line review budget (453 added lines, 297 of them tests); the maintainer approved the exception on 2026-12-11.
 
 ### Beta4 capability invocation evidence
 

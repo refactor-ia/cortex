@@ -387,12 +387,13 @@ func TestParseClaudeReportStreamAcceptsThinkingTokens(t *testing.T) {
 	}
 }
 
-// R3-002 (#465): what BuildInvocation can and cannot detect on a mutated
-// profile-attested route. Nothing at this layer binds the route's provider,
-// model, or effort to the profile: ProfileSHA256 digests the whole profile
-// file and is only carried into the frame and receipt. So a mutation that keeps
-// every value a safe argv token is accepted here, and that gap is pinned
-// explicitly instead of hidden; an unsafe value is still refused.
+// R3-002 (#465, decided in #473): what BuildInvocation can and cannot detect
+// on a mutated profile-attested route. Nothing at this layer binds the route's
+// provider, model, or effort to the profile: ProfileSHA256 digests the whole
+// profile file and is only carried into the frame and receipt, and the route
+// is resolved in-process and never crosses a caller-controlled boundary. So a
+// mutation that keeps every value a safe argv token is accepted here, and that
+// gap is pinned explicitly instead of hidden; an unsafe value is still refused.
 func TestClaudeMutatedProfileRouteDetection(t *testing.T) {
 	route, failure := fixtureResolve(qarole.RequirementsAnalyst, "claude")
 	if failure.Code != "" {
@@ -411,7 +412,7 @@ func TestClaudeMutatedProfileRouteDetection(t *testing.T) {
 		mutated := route
 		mutate(&mutated)
 		if _, err := backend.BuildInvocation(mutated, paths); err != nil {
-			t.Fatalf("gap changed: BuildInvocation now rejects a safe mutation %+v: %v; turn this into a rejection test", mutated, err)
+			t.Fatalf("gap changed without a #473 decision: BuildInvocation now rejects a safe mutation %+v: %v; revisit the R3-002 decision first", mutated, err)
 		}
 	}
 	for _, mutate := range []func(*qaroute.ResolvedRoute){

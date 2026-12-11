@@ -27,10 +27,10 @@ func testReceipt() Receipt {
 	return receipt
 }
 func TestTerminalCodesAreClosed(t *testing.T) {
-	if len(TerminalCodes()) != 27 {
-		t.Fatalf("terminal codes = %d, want 27", len(TerminalCodes()))
+	if len(TerminalCodes()) != 28 {
+		t.Fatalf("terminal codes = %d, want 28", len(TerminalCodes()))
 	}
-	if !IsTerminalCode(CodeAdmitted) || !IsTerminalCode(CodeReceiptBoundUnsatisfiable) || IsTerminalCode("unknown") {
+	if !IsTerminalCode(CodeAdmitted) || !IsTerminalCode(CodeReceiptBoundUnsatisfiable) || !IsTerminalCode(CodeRouteInvalid) || IsTerminalCode("unknown") {
 		t.Fatal("terminal code set is not closed")
 	}
 	if StatusAdmitted != "admitted" || StatusNonPassing != "non-passing" {

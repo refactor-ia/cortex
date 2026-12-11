@@ -274,15 +274,13 @@ A `qa run` refusal names the preflight question that refused it (#374), using on
 fixed vocabulary and no guessed cause:
 
 - `stage=route_resolution` — the route could not be resolved: an unknown or
-  unusable `--profile`, a backend route the profile does not carry, or a route the
-  policy does not admit. Nothing is launched and no provider is claimed, because
-  none was resolved.
+  unusable `--profile`, a backend route the profile does not carry, a route the
+  policy does not admit, or a routed provider, model or effort that is unsafe as a
+  single command argument (#473). The last case refuses as `route_invalid`; nothing
+  is launched and no provider is claimed, because none was resolved.
 - `stage=actor_admission` — the selected runtime's install root could not be
   resolved, or the installed assets of the selected role were refused. Asset
-  refusals also include `admission_stage` to name the check. The invocation
-  boundary's refusal of a routed pair that is unsafe as argv (#465 R1-001)
-  also reports this stage with `actor_unavailable`: it happens before any
-  launch and answers the same preflight question.
+  refusals also include `admission_stage` to name the check.
 - `stage=model_probe` — the backend's own availability probe answered that the
   routed pair is unusable. `route_provider` and `route_model` name the pair that was
   actually routed (nothing else), escaped for the terminal, and `model_unavailable`

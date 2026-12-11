@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "pr-description",
+  "description": "Write a pull request description a reviewer understands without opening the diff: a short change summary, one Mermaid diagram, and before/after captures when the change touches UI.",
+  "family": "documentation",
+  "source": "families/documentation/sources/pr-description.md",
+  "activation": "automatic",
+  "provenance": "cortex-owned",
+  "license": "CC-BY-SA-4.0",
+  "redistributionAllowed": true
+}

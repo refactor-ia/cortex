@@ -15,7 +15,7 @@ import (
 	"github.com/refactor-ia/cortex/internal/skillrender"
 )
 
-const builtInFingerprint = "3323d2e77cc495435467402e5b61fa1e6e8c6efaf478160fdee775a6ca7f4b57"
+const builtInFingerprint = "dbcb8a38a2ef55eae77062007a2543fce19344a42509eb72f4f7bf2bf9520922"
 
 func TestSnapshotLoadsEmbeddedCatalog(t *testing.T) {
 	snapshot, err := Snapshot()
@@ -29,16 +29,16 @@ func TestSnapshotLoadsEmbeddedCatalog(t *testing.T) {
 	if len(qualityAssurance.Capabilities()) != 7 {
 		t.Fatalf("quality-assurance capabilities = %d, want 7", len(qualityAssurance.Capabilities()))
 	}
-	if total := totalCapabilities(snapshot); total != 13 {
-		t.Fatalf("embedded capabilities = %d, want 13", total)
+	if total := totalCapabilities(snapshot); total != 14 {
+		t.Fatalf("embedded capabilities = %d, want 14", total)
 	}
 	reasoning := familyByID(t, snapshot, "reasoning")
 	if len(reasoning.Capabilities()) != 3 {
 		t.Fatalf("reasoning capabilities = %d, want 3", len(reasoning.Capabilities()))
 	}
 	documentation := familyByID(t, snapshot, "documentation")
-	if len(documentation.Capabilities()) != 3 {
-		t.Fatalf("documentation capabilities = %d, want 3", len(documentation.Capabilities()))
+	if len(documentation.Capabilities()) != 4 {
+		t.Fatalf("documentation capabilities = %d, want 4", len(documentation.Capabilities()))
 	}
 }
 
@@ -121,6 +121,7 @@ var expectedDestinations = []string{
 	"skills/cortex-maintainer-review/SKILL.md",
 	"skills/cortex-maintainer-triage/SKILL.md",
 	"skills/cortex-odd-roadmap/SKILL.md",
+	"skills/cortex-pr-description/SKILL.md",
 	"skills/cortex-qa-no-ci/SKILL.md",
 	"skills/cortex-requirements-analyst/SKILL.md",
 	"skills/cortex-test-designer/SKILL.md",

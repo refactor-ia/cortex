@@ -167,6 +167,17 @@ The first attempt used a catalog path through macOS's `/var` symlink: `qa setup`
 - Fleet deployment: Mac, agent-dev, agent-gentle, nan and tars verified at this revision; each host's `~/cortex/catalog` directory was refreshed to the beta3 catalog with the user-owned `catalog/cortex` configuration preserved, and every runtime update plan reports all artifacts unchanged.
 - The new constitution capability's projection is verified structurally (destination lists, readback, lifecycle); no real-model invocation of it has been recorded yet.
 
+### Beta4 published release
+
+[v0.1.0-beta.4](https://github.com/refactor-ia/cortex/releases/tag/v0.1.0-beta.4) was published on 2026-12-11 as an uncertified prerelease from commit `dca8c9367a3908ff12971fa5be96dc4d43582182`. It delivers the remaining repository stages of the QA epic (caller-first hybrid evaluation criteria, and finding identities with exact deduplication and minority-preserving aggregation), a dedicated `route_invalid` refusal for unsafe routes, the `pr-description` skill, and documentation and test follow-ups. The embedded catalog grows to fourteen capabilities (fingerprint `dbcb8a38a2ef55eae77062007a2543fce19344a42509eb72f4f7bf2bf9520922`). Archive SHA-256: darwin_arm64 `0f24483d857b9ef6092b821673e819217c8317eba41459dd595179239bf36d24`, linux_amd64 `125bbaa451f578fef63053e783b82da86dea68400c51ed507e91d487b54abd59`.
+
+- The tag resolves to that commit; the five downloaded assets pass `SHA256SUMS` and are byte-identical to the built ones.
+- The lifecycle check on this build passes 15/15 on macOS ARM64 and Linux AMD64 (fresh HOME, alpha20 and alpha19 baselines), with a backup captured on the real-change update.
+- An independent review of the four merged changes that carry no other reviewer (the `route_invalid` refusal, this record's boundary correction, the criteria resolution package and the `pr-description` skill) found no blocker; its two advisories were closed by tests and a message correction before this release.
+- Fleet deployment: Mac, agent-dev, agent-gentle, nan and tars verified at this revision, with each host's catalog directory refreshed and the user-owned catalog configuration preserved; every runtime update plan reports all artifacts unchanged.
+
+Limits: no real-model invocation was run for this release. The per-combination beta1 evidence, the per-host bridge parity matrix (E11) and any use of the finding aggregation from a command remain open. One merged pull request in this release exceeds the 400-line review budget (453 added lines, 297 of them tests); the exception is recorded on that pull request and awaits maintainer confirmation.
+
 ## Historical runtime admission evidence
 
 This predates alpha20 and does not certify its runtime versions. The following isolated marker installation, readback, acknowledgement, and cleanup evidence succeeded with zero retries, exit 0, and no timeouts or overflows. Marker `98372fc8807c2965cb1062664614ea8c1773f240bca7fb97c2d1dcb78b9fe3f6`; snapshot `6f08ee25dc84c7cba2be78deab7eeaca8585d5fa1528795a9256e642854fac88`.

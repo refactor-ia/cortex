@@ -466,6 +466,14 @@ Cortex-owned asset, so it never blocks an install.
 **Remove.** `cortex uninstall` removes only Cortex-owned projections. A project's
 `constitution.md` is user-owned content and is never removed or rewritten.
 
+## Describe a pull request
+
+The `pr-description` skill (documentation family) writes a short pull request
+description from the change: what changed and why, one Mermaid diagram of the
+parts involved, before and after captures when the interface changes, and the
+`Refs #N` or `Fixes #N` issue reference. It is projected like every other
+capability and takes no configuration.
+
 ## Where to read more
 
 - [Architecture overview](architecture/overview.md) — the target product contract (authority).

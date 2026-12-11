@@ -36,7 +36,7 @@ func TestProductionCatalogProjectsExactlyTheQAFleet(t *testing.T) {
 			continue
 		}
 		if manifest.ID == "documentation" {
-			if len(manifest.Capabilities) != 3 || len(manifest.Agents) != 0 {
+			if len(manifest.Capabilities) != 4 || len(manifest.Agents) != 0 {
 				t.Fatalf("documentation capabilities = %#v, agents %#v, want non-agent skills", manifest.Capabilities, manifest.Agents)
 			}
 			continue

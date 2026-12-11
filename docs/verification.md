@@ -178,6 +178,48 @@ The first attempt used a catalog path through macOS's `/var` symlink: `qa setup`
 
 Limits: no real-model invocation was run for this release. The per-combination beta1 evidence, the per-host bridge parity matrix (E11) and any use of the finding aggregation from a command remain open. One merged pull request in this release exceeds the 400-line review budget (453 added lines, 297 of them tests); the exception is recorded on that pull request and awaits maintainer confirmation.
 
+### Beta4 capability invocation evidence
+
+Recorded 2026-12-11 on the published beta4 archives (checksum verified before extraction), one real Claude Code invocation per capability and platform, in a disposable project with `cortex install --target-dir <project>/.claude` and `claude -p <prompt> --setting-sources project --output-format stream-json --verbose`. Each combination passes only when Claude Code exits 0, its init event lists the skill, a `Skill` tool use invokes exactly that skill, the result carries no error, and the answer is non-empty.
+
+- Platforms: macOS ARM64 (Claude Code 2.1.340) and Linux AMD64 (Claude Code 2.1.316); model `claude-opus-5`.
+- Isolation: an empty project under the same settings lists no Cortex skill, on both platforms.
+- Result: **28 of 28 combinations pass.** Cost: US$ 3.90 on macOS ARM64 and US$ 3.71 on Linux AMD64, for the 28 invocations; the two isolation preflights are not included.
+- Each invocation used one prompt built from a fixture file next to the project: a request to read `fixtures/<name>.md`, use the named skill for a bounded task, stay read-only and answer in under 200 words (250 for `cortex-pr-description`). Nothing was retried.
+
+| Capability | Platform | Model | Exit | Turns | Cost (USD) | Pass |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cortex-adversarial-tester` | darwin_arm64 | claude-opus-5 | 0 | 4 | 0.29 | yes |
+| `cortex-evidence-auditor` | darwin_arm64 | claude-opus-5 | 0 | 4 | 0.25 | yes |
+| `cortex-exploratory-tester` | darwin_arm64 | claude-opus-5 | 0 | 6 | 0.33 | yes |
+| `cortex-guide-writing` | darwin_arm64 | claude-opus-5 | 0 | 5 | 0.28 | yes |
+| `cortex-maintainer-delivery` | darwin_arm64 | claude-opus-5 | 0 | 4 | 0.30 | yes |
+| `cortex-maintainer-review` | darwin_arm64 | claude-opus-5 | 0 | 4 | 0.27 | yes |
+| `cortex-maintainer-triage` | darwin_arm64 | claude-opus-5 | 0 | 7 | 0.37 | yes |
+| `cortex-odd-roadmap` | darwin_arm64 | claude-opus-5 | 0 | 4 | 0.25 | yes |
+| `cortex-qa-no-ci` | darwin_arm64 | claude-opus-5 | 0 | 4 | 0.26 | yes |
+| `cortex-requirements-analyst` | darwin_arm64 | claude-opus-5 | 0 | 4 | 0.25 | yes |
+| `cortex-test-designer` | darwin_arm64 | claude-opus-5 | 0 | 4 | 0.25 | yes |
+| `cortex-test-runner` | darwin_arm64 | claude-opus-5 | 0 | 4 | 0.25 | yes |
+| `cortex-constitution` | darwin_arm64 | claude-opus-5 | 0 | 5 | 0.29 | yes |
+| `cortex-pr-description` | darwin_arm64 | claude-opus-5 | 0 | 4 | 0.26 | yes |
+| `cortex-adversarial-tester` | linux_amd64 | claude-opus-5 | 0 | 4 | 0.28 | yes |
+| `cortex-evidence-auditor` | linux_amd64 | claude-opus-5 | 0 | 4 | 0.25 | yes |
+| `cortex-exploratory-tester` | linux_amd64 | claude-opus-5 | 0 | 4 | 0.27 | yes |
+| `cortex-guide-writing` | linux_amd64 | claude-opus-5 | 0 | 5 | 0.27 | yes |
+| `cortex-maintainer-delivery` | linux_amd64 | claude-opus-5 | 0 | 4 | 0.29 | yes |
+| `cortex-maintainer-review` | linux_amd64 | claude-opus-5 | 0 | 4 | 0.27 | yes |
+| `cortex-maintainer-triage` | linux_amd64 | claude-opus-5 | 0 | 5 | 0.29 | yes |
+| `cortex-odd-roadmap` | linux_amd64 | claude-opus-5 | 0 | 4 | 0.25 | yes |
+| `cortex-qa-no-ci` | linux_amd64 | claude-opus-5 | 0 | 4 | 0.25 | yes |
+| `cortex-requirements-analyst` | linux_amd64 | claude-opus-5 | 0 | 4 | 0.25 | yes |
+| `cortex-test-designer` | linux_amd64 | claude-opus-5 | 0 | 4 | 0.26 | yes |
+| `cortex-test-runner` | linux_amd64 | claude-opus-5 | 0 | 4 | 0.26 | yes |
+| `cortex-constitution` | linux_amd64 | claude-opus-5 | 0 | 4 | 0.26 | yes |
+| `cortex-pr-description` | linux_amd64 | claude-opus-5 | 0 | 4 | 0.26 | yes |
+
+**Limit of this record.** Whether each answer is on topic was checked by an automated keyword test made by the operator that ran the invocations, not by an independent reviewer. A read of the two new capabilities' answers is the only human-side check: both report the conflict with the two mandatory entries of their fixture (`cortex-constitution`) and produce the summary, one Mermaid diagram, the before and after payloads and the issue reference (`cortex-pr-description`). The full per-invocation records, with the redacted answers, are kept with the release artifacts and are not published.
+
 ## Historical runtime admission evidence
 
 This predates alpha20 and does not certify its runtime versions. The following isolated marker installation, readback, acknowledgement, and cleanup evidence succeeded with zero retries, exit 0, and no timeouts or overflows. Marker `98372fc8807c2965cb1062664614ea8c1773f240bca7fb97c2d1dcb78b9fe3f6`; snapshot `6f08ee25dc84c7cba2be78deab7eeaca8585d5fa1528795a9256e642854fac88`.

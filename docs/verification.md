@@ -220,6 +220,19 @@ Recorded 2026-12-11 on the published beta4 archives (checksum verified before ex
 
 **Limit of this record.** Whether each answer is on topic was checked by an automated keyword test made by the operator that ran the invocations, not by an independent reviewer. A read of the two new capabilities' answers is the only human-side check: both report the conflict with the two mandatory entries of their fixture (`cortex-constitution`) and produce the summary, one Mermaid diagram, the before and after payloads and the issue reference (`cortex-pr-description`). The full per-invocation records, with the redacted answers, are kept with the release artifacts and are not published.
 
+### QA bridge parity evidence (E11): Pi backend
+
+Recorded 2026-12-11 on v0.1.0-beta.4, one `cortex qa run` per role with the `pi` backend and the user-owned `qa-fleet` route profile, using the request from the command help (two contradictory response-time requirements, read-only).
+
+| Host | Roles run | Passed | Note |
+| --- | --- | --- | --- |
+| macOS ARM64 | 6 of 6 | 6 | exit 0 and a bounded report for every role |
+| Linux AMD64 (agent-gentle) | 6 of 6 | 6 | exit 0 and a bounded report for every role |
+
+- Models are the ones the host's route profile selects; Cortex applies no fallback. The run proves the command reaches the backend and returns a report on each host, not that the reports agree with each other.
+- Not recorded: agent-dev (its route profile sends Pi to a provider the current policy does not admit, so the run refuses at route resolution; the profile is user-owned and was not changed), nan and tars (no Pi route profile), and the OpenCode backend everywhere (no configurable route).
+- Each report was checked for exit status, non-empty output and the absence of an error line. The report texts are not published.
+
 ## Historical runtime admission evidence
 
 This predates alpha20 and does not certify its runtime versions. The following isolated marker installation, readback, acknowledgement, and cleanup evidence succeeded with zero retries, exit 0, and no timeouts or overflows. Marker `98372fc8807c2965cb1062664614ea8c1773f240bca7fb97c2d1dcb78b9fe3f6`; snapshot `6f08ee25dc84c7cba2be78deab7eeaca8585d5fa1528795a9256e642854fac88`.

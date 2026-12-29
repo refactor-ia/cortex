@@ -32,7 +32,7 @@ func runQASetup(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	}
 	for index := 0; index+1 < len(args); index += 2 {
 		flag, value := args[index], args[index+1]
-		if value == "" || !strings.HasPrefix(flag, "--") {
+		if value == "" || strings.HasPrefix(value, "--") || !strings.HasPrefix(flag, "--") {
 			return qaSetupUsage(stderr)
 		}
 		values[flag] = value

@@ -18,6 +18,9 @@ import (
 // TestCLILifecycleOfflineProbedRuntimes is synthetic offline coverage, not version certification.
 func TestCLILifecycleOfflineProbedRuntimes(t *testing.T) {
 	home := canonicalHome(t)
+	t.Setenv("HOME", home)
+	t.Setenv("PI_CODING_AGENT_DIR", "")
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
 	install := compatibleInstallDependencies(t, home)
 	policy, err := runtimecompat.NewPolicy([]runtimecompat.Entry{
 		{ID: runtimematrix.RuntimePi, CertifiedCompatible: []string{"1.2.3"}},
@@ -193,10 +196,10 @@ func TestCLILifecycleOfflineProbedRuntimes(t *testing.T) {
 	// is stubbed ready here rather than launching the host's real runtimes.
 	// This fixture is about install and uninstall, not about availability.
 	readyQABackends(t)
-	const compatibleReport = "runtime=pi presence=present compatibility=compatible action=configure touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready\n" +
-		"runtime=opencode presence=present compatibility=compatible action=configure touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=ready\n" +
-		"runtime=claude-code presence=present compatibility=compatible action=configure touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready\n" +
-		"runtime=hermes presence=present compatibility=uncertified action=configure touch=denied\n" +
+	const compatibleReport = "runtime=pi presence=present compatibility=compatible action=configure touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+		"runtime=opencode presence=present compatibility=compatible action=configure touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+		"runtime=claude-code presence=present compatibility=compatible action=configure touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+		"runtime=hermes presence=present compatibility=uncertified action=configure touch=denied guidance=absent\n" +
 		"constitution=not_available reason=absent\n" + doctorScopeNote
 	expect("doctor", exitOK, compatibleReport)
 	assertSentinels()

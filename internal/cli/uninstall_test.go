@@ -141,9 +141,47 @@ func TestRunUninstallObservationErrorDoesNotMutate(t *testing.T) {
 	}
 }
 
+// #498: install --hermes-profile writes into ~/.hermes/profiles/<name>, so
+// the matching uninstall must resolve that same root and remove exactly what
+// was written there instead of looking at the default ~/.hermes root.
+func TestUninstallHermesProfileRemovesNamedProfileInstall(t *testing.T) {
+	home := canonicalHome(t)
+	t.Setenv("HOME", home)
+	t.Setenv("PI_CODING_AGENT_DIR", "")
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	var stdout, stderr bytes.Buffer
+	if code := runWithInstallDependencies(context.Background(), []string{"install", "--hermes-profile", "fleet"}, &stdout, &stderr, compatibleRunnerAllDetected(), compatibleInstallDependencies(t, home)); code != exitOK || stderr.Len() != 0 {
+		t.Fatalf("profile install = (%d, %q, %q)", code, stdout.String(), stderr.String())
+	}
+	profileRoot := filepath.Join(home, ".hermes", "profiles", "fleet")
+	state := filepath.Join(profileRoot, ".cortex", "install-state.json")
+	if _, err := os.Stat(state); err != nil {
+		t.Fatalf("named profile install state = %v", err)
+	}
+	stdout.Reset()
+	stderr.Reset()
+	if code := runWithUninstallDependencies(context.Background(), []string{"uninstall", "--hermes-profile", "fleet"}, &stdout, &stderr, nil, defaultUninstallDependencies()); code != exitOK || stderr.Len() != 0 {
+		t.Fatalf("profile uninstall = (%d, %q, %q)", code, stdout.String(), stderr.String())
+	}
+	want := "runtime=pi uninstall=completed remove=21 absent=0 conflict=0\n" +
+		"runtime=opencode uninstall=not_installed remove=0 absent=0 conflict=0\n" +
+		"runtime=claude-code uninstall=completed remove=15 absent=0 conflict=0\n" +
+		"runtime=hermes uninstall=completed remove=15 absent=0 conflict=0\n"
+	if stdout.String() != want {
+		t.Fatalf("profile uninstall output = %q, want %q", stdout.String(), want)
+	}
+	assertMissing(t, state)
+	if skills, err := filepath.Glob(filepath.Join(profileRoot, "skills", "cortex-*", "SKILL.md")); err != nil || len(skills) != 0 {
+		t.Fatalf("profile uninstall left skill files: %q, %v", skills, err)
+	}
+	if _, err := os.Stat(filepath.Join(home, ".hermes", ".cortex")); err == nil {
+		t.Fatal("profile uninstall touched the default hermes root")
+	}
+}
+
 func TestRunUninstallRejectsCallerPathsAndFlags(t *testing.T) {
 	roots := uninstallRoots(t)
-	for _, args := range [][]string{{"uninstall", "--root", roots[0].RootPath()}, {"uninstall", "--force"}, {"uninstall", "extra"}} {
+	for _, args := range [][]string{{"uninstall", "--root", roots[0].RootPath()}, {"uninstall", "--force"}, {"uninstall", "extra"}, {"uninstall", "--hermes-profile"}, {"uninstall", "--hermes-profile", ""}, {"uninstall", "--hermes-profile", "a", "--hermes-profile", "b"}, {"uninstall", "--target-dir", roots[0].RootPath(), "--hermes-profile", "fleet"}} {
 		var stdout, stderr bytes.Buffer
 		if code := runWithUninstallDependencies(context.Background(), args, &stdout, &stderr, nil, testUninstallDependencies(roots)); code != exitUsage || stdout.Len() != 0 || stderr.String() != "error=invalid_command\n" {
 			t.Fatalf("Run(%q) = (%d, %q, %q)", args, code, stdout.String(), stderr.String())

@@ -106,7 +106,7 @@ func parseInstallArgs(args []string) (string, bool, string, error) {
 			}
 			profile = strings.TrimPrefix(argument, "--hermes-profile=")
 		} else if argument == "--hermes-profile" {
-			if profile != "" || index+1 >= len(args) {
+			if profile != "" || index+1 >= len(args) || args[index+1] == "" || args[index+1] == "--target-dir" {
 				return "", false, "", errors.New("missing --hermes-profile value")
 			}
 			profile = args[index+1]

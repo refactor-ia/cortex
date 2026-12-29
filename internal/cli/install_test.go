@@ -516,6 +516,9 @@ func TestParseInstallArgs(t *testing.T) {
 	if _, _, _, err := parseInstallArgs([]string{"--target-dir"}); err == nil {
 		t.Fatal("dangling --target-dir accepted")
 	}
+	if _, _, _, err := parseInstallArgs([]string{"--hermes-profile", ""}); err == nil {
+		t.Fatal("empty --hermes-profile accepted: it would silently select the default profile")
+	}
 	if _, _, _, err := parseInstallArgs([]string{"--unknown"}); err == nil {
 		t.Fatal("unknown install flag accepted")
 	}

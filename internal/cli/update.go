@@ -179,7 +179,7 @@ func parseUpdateArgs(args []string) (runtimematrix.RuntimeID, string, bool, bool
 			}
 			catalogDir, args = args[0], args[1:]
 		case "--hermes-profile":
-			if hermesProfile != "" || len(args) == 0 {
+			if hermesProfile != "" || len(args) == 0 || args[0] == "" || strings.HasPrefix(args[0], "--") {
 				return "", "", false, false, "", "", false
 			}
 			hermesProfile, args = args[0], args[1:]

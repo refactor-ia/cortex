@@ -112,7 +112,20 @@ func readyQABackends(t *testing.T) {
 // a constitution.md (the default in these fixtures).
 const constitutionAbsentLine = "constitution=not_available reason=absent\n"
 
+// isolateDoctorHome points the process home and runtime root overrides at a
+// fresh temp directory, so doctor reports only fixture state instead of
+// whatever this machine happens to have installed (#504).
+func isolateDoctorHome(t *testing.T) string {
+	t.Helper()
+	home := canonicalHome(t)
+	t.Setenv("HOME", home)
+	t.Setenv("PI_CODING_AGENT_DIR", "")
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	return home
+}
+
 func TestDoctorReportsBackendAvailabilityPerRuntime(t *testing.T) {
+	isolateDoctorHome(t)
 	stubQABackendProbe(t, map[string]string{
 		"pi": "ready", "opencode": "model_unavailable", "claude": "auth_not_ready",
 	})
@@ -120,10 +133,10 @@ func TestDoctorReportsBackendAvailabilityPerRuntime(t *testing.T) {
 	if code := Run(context.Background(), []string{"doctor"}, stdout, stderr, certifiedRunner()); code != exitOK {
 		t.Fatalf("doctor = %d, stderr %q", code, stderr.String())
 	}
-	want := "runtime=pi presence=present compatibility=compatible action=configure touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready\n" +
-		"runtime=opencode presence=present compatibility=compatible action=configure touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=model_unavailable\n" +
-		"runtime=claude-code presence=present compatibility=compatible action=configure touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=auth_not_ready\n" +
-		"runtime=hermes presence=present compatibility=compatible action=configure touch=denied\n"
+	want := "runtime=pi presence=present compatibility=compatible action=configure touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+		"runtime=opencode presence=present compatibility=compatible action=configure touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=model_unavailable guidance=absent\n" +
+		"runtime=claude-code presence=present compatibility=compatible action=configure touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=auth_not_ready guidance=absent\n" +
+		"runtime=hermes presence=present compatibility=compatible action=configure touch=denied guidance=absent\n"
 	if stdout.String() != want+constitutionAbsentLine+doctorScopeNote {
 		t.Fatalf("doctor = %q, want %q", stdout.String(), want+constitutionAbsentLine+doctorScopeNote)
 	}
@@ -351,6 +364,7 @@ func TestRunDoctorExplainsProbeAndOwnershipBoundary(t *testing.T) {
 // profile route probes nothing and reports route_incomplete with the
 // cortex qa setup remedy, through the production probe.
 func TestDoctorWithoutAProfileRouteReportsRouteIncomplete(t *testing.T) {
+	isolateDoctorHome(t)
 	originalCheck := qaAssetCheck
 	t.Cleanup(func() { qaAssetCheck = originalCheck })
 	qaAssetCheck = func(_ string) error { t.Fatal("asset check ran without a route"); return nil }
@@ -369,7 +383,7 @@ func TestDoctorWithoutAProfileRouteReportsRouteIncomplete(t *testing.T) {
 		if code := Run(context.Background(), tc.args, stdout, stderr, certifiedRunner()); code != exitOK {
 			t.Fatalf("%v = %d, stderr %q", tc.args, code, stderr.String())
 		}
-		want := "runtime=pi presence=present compatibility=compatible action=configure touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=route_incomplete remedy=cortex qa setup --catalog " + tc.remedy + " --backend pi --provider <p> --model <m>\n"
+		want := "runtime=pi presence=present compatibility=compatible action=configure touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=route_incomplete remedy=cortex qa setup --catalog " + tc.remedy + " --backend pi --provider <p> --model <m> guidance=absent\n"
 		if !strings.HasPrefix(stdout.String(), want) || stderr.Len() != 0 {
 			t.Fatalf("%v = (%q, %q), want prefix %q", tc.args, stdout.String(), stderr.String(), want)
 		}
@@ -459,19 +473,19 @@ func TestRunDoctor(t *testing.T) {
 				"pi": exec.ErrNotFound, "opencode": exec.ErrNotFound, "claude": exec.ErrNotFound, "hermes": exec.ErrNotFound,
 			}},
 			wantCode: 0,
-			wantStdout: "runtime=pi presence=absent action=warn touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=not_probed\n" +
-				"runtime=opencode presence=absent action=warn touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=not_probed\n" +
-				"runtime=claude-code presence=absent action=warn touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=not_probed\n" +
-				"runtime=hermes presence=absent action=warn touch=denied\n",
+			wantStdout: "runtime=pi presence=absent action=warn touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=not_probed guidance=absent\n" +
+				"runtime=opencode presence=absent action=warn touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=not_probed guidance=absent\n" +
+				"runtime=claude-code presence=absent action=warn touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=not_probed guidance=absent\n" +
+				"runtime=hermes presence=absent action=warn touch=denied guidance=absent\n",
 		},
 		{
 			name:     "certified runtimes are compatible under the default policy in canonical order",
 			runner:   certifiedRunner(),
 			wantCode: exitOK,
-			wantStdout: "runtime=pi presence=present compatibility=compatible action=configure touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready\n" +
-				"runtime=opencode presence=present compatibility=compatible action=configure touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=ready\n" +
-				"runtime=claude-code presence=present compatibility=compatible action=configure touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready\n" +
-				"runtime=hermes presence=present compatibility=compatible action=configure touch=denied\n",
+			wantStdout: "runtime=pi presence=present compatibility=compatible action=configure touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+				"runtime=opencode presence=present compatibility=compatible action=configure touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+				"runtime=claude-code presence=present compatibility=compatible action=configure touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+				"runtime=hermes presence=present compatibility=compatible action=configure touch=denied guidance=absent\n",
 			assert: func(t *testing.T, runner *fakeRunner, output string) {
 				t.Helper()
 				if !reflect.DeepEqual(runner.calls, []string{"/private/pi --version", "/private/opencode --version", "/private/claude --version", "/private/hermes --version"}) {
@@ -488,10 +502,10 @@ func TestRunDoctor(t *testing.T) {
 			name:     "identified uncertified runtimes are admissible so the host is not uncertain",
 			runner:   readyRunner(),
 			wantCode: exitOK,
-			wantStdout: "runtime=pi presence=present compatibility=uncertified action=configure touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready\n" +
-				"runtime=opencode presence=present compatibility=uncertified action=configure touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=ready\n" +
-				"runtime=claude-code presence=present compatibility=uncertified action=configure touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready\n" +
-				"runtime=hermes presence=present compatibility=compatible action=configure touch=denied\n",
+			wantStdout: "runtime=pi presence=present compatibility=uncertified action=configure touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+				"runtime=opencode presence=present compatibility=uncertified action=configure touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+				"runtime=claude-code presence=present compatibility=uncertified action=configure touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+				"runtime=hermes presence=present compatibility=compatible action=configure touch=denied guidance=absent\n",
 			assert: func(t *testing.T, _ *fakeRunner, output string) {
 				t.Helper()
 				for _, forbidden := range []string{"1.2.3", "2.3.4", "3.4.5", "/private/"} {
@@ -505,10 +519,10 @@ func TestRunDoctor(t *testing.T) {
 			name:     "an unidentified version keeps the host uncertain",
 			runner:   unidentifiedRunner(),
 			wantCode: exitUnknown,
-			wantStdout: "runtime=pi presence=present compatibility=unknown action=warn touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready\n" +
-				"runtime=opencode presence=present compatibility=unknown action=warn touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=ready\n" +
-				"runtime=claude-code presence=present compatibility=unknown action=warn touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready\n" +
-				"runtime=hermes presence=present compatibility=unknown action=warn touch=denied\n",
+			wantStdout: "runtime=pi presence=present compatibility=unknown action=warn touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+				"runtime=opencode presence=present compatibility=unknown action=warn touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+				"runtime=claude-code presence=present compatibility=unknown action=warn touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+				"runtime=hermes presence=present compatibility=unknown action=warn touch=denied guidance=absent\n",
 		},
 		{
 			name: "mixed present unknown and absent",
@@ -520,10 +534,10 @@ func TestRunDoctor(t *testing.T) {
 				},
 			},
 			wantCode: 2,
-			wantStdout: "runtime=pi presence=present compatibility=uncertified action=configure touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready\n" +
-				"runtime=opencode presence=absent action=warn touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=not_probed\n" +
-				"runtime=claude-code presence=present compatibility=unknown action=warn touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready\n" +
-				"runtime=hermes presence=present compatibility=unknown action=warn touch=denied\n",
+			wantStdout: "runtime=pi presence=present compatibility=uncertified action=configure touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+				"runtime=opencode presence=absent action=warn touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=not_probed guidance=absent\n" +
+				"runtime=claude-code presence=present compatibility=unknown action=warn touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+				"runtime=hermes presence=present compatibility=unknown action=warn touch=denied guidance=absent\n",
 			assert: func(t *testing.T, _ *fakeRunner, output string) {
 				t.Helper()
 				if strings.Contains(output, "credential=private") {
@@ -541,6 +555,7 @@ func TestRunDoctor(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			isolateDoctorHome(t)
 			readyQABackends(t)
 			var stdout, stderr bytes.Buffer
 			if got := Run(context.Background(), []string{"doctor"}, &stdout, &stderr, tt.runner); got != tt.wantCode {
@@ -564,6 +579,7 @@ func TestRunDoctor(t *testing.T) {
 }
 
 func TestRunDoctorReportsInjectedPolicyCompatibility(t *testing.T) {
+	isolateDoctorHome(t)
 	readyQABackends(t)
 	policy, err := runtimecompat.NewPolicy([]runtimecompat.Entry{
 		{ID: runtimematrix.RuntimePi, CertifiedCompatible: []string{"1.2.3"}},
@@ -581,16 +597,17 @@ func TestRunDoctorReportsInjectedPolicyCompatibility(t *testing.T) {
 	if got := runWithInstallDependencies(context.Background(), []string{"doctor"}, &stdout, &stderr, readyRunner(), deps); got != exitUnknown {
 		t.Fatalf("doctor exit code = %d, want %d", got, exitUnknown)
 	}
-	want := "runtime=pi presence=present compatibility=compatible action=configure touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready\n" +
-		"runtime=opencode presence=present compatibility=incompatible action=skip touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=ready\n" +
-		"runtime=claude-code presence=present compatibility=uncertified action=configure touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready\n" +
-		"runtime=hermes presence=present compatibility=uncertified action=configure touch=denied\n"
+	want := "runtime=pi presence=present compatibility=compatible action=configure touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+		"runtime=opencode presence=present compatibility=incompatible action=skip touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+		"runtime=claude-code presence=present compatibility=uncertified action=configure touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+		"runtime=hermes presence=present compatibility=uncertified action=configure touch=denied guidance=absent\n"
 	if stdout.String() != want+constitutionAbsentLine+doctorScopeNote || stderr.Len() != 0 {
 		t.Fatalf("doctor = (%q, %q), want (%q, %q)", stdout.String(), stderr.String(), want+constitutionAbsentLine+doctorScopeNote, "")
 	}
 }
 
 func TestRunDoctorReturnsOKForCompatibleAndAbsentRuntimes(t *testing.T) {
+	isolateDoctorHome(t)
 	readyQABackends(t)
 	policy, err := runtimecompat.NewPolicy([]runtimecompat.Entry{
 		{ID: runtimematrix.RuntimePi, CertifiedCompatible: []string{"1.2.3"}},
@@ -612,10 +629,10 @@ func TestRunDoctorReturnsOKForCompatibleAndAbsentRuntimes(t *testing.T) {
 	if got := runWithInstallDependencies(context.Background(), []string{"doctor"}, &stdout, &stderr, runner, deps); got != exitOK {
 		t.Fatalf("doctor exit code = %d, want %d", got, exitOK)
 	}
-	want := "runtime=pi presence=present compatibility=compatible action=configure touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready\n" +
-		"runtime=opencode presence=absent action=warn touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=not_probed\n" +
-		"runtime=claude-code presence=absent action=warn touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=not_probed\n" +
-		"runtime=hermes presence=absent action=warn touch=denied\n"
+	want := "runtime=pi presence=present compatibility=compatible action=configure touch=denied qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=ready guidance=absent\n" +
+		"runtime=opencode presence=absent action=warn touch=denied qa_backend=opencode qa_identity=version_only qa_probe_role=requirements-analyst qa_availability=not_probed guidance=absent\n" +
+		"runtime=claude-code presence=absent action=warn touch=denied qa_backend=claude qa_identity=named qa_probe_role=requirements-analyst qa_availability=not_probed guidance=absent\n" +
+		"runtime=hermes presence=absent action=warn touch=denied guidance=absent\n"
 	if stdout.String() != want+constitutionAbsentLine+doctorScopeNote || stderr.Len() != 0 {
 		t.Fatalf("doctor = (%q, %q), want (%q, %q)", stdout.String(), stderr.String(), want+constitutionAbsentLine+doctorScopeNote, "")
 	}

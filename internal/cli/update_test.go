@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -513,6 +514,20 @@ func TestUpdateConflictNamesUserOwnedPaths(t *testing.T) {
 		}
 		if _, err := os.Lstat(filepath.Join(root, ".cortex", "install-state.json")); !errors.Is(err, fs.ErrNotExist) {
 			t.Fatalf("conflict update (%s) wrote install state: %v", mode, err)
+		}
+	}
+}
+
+// #506: --hermes-profile names a Hermes profile, and only the Hermes runtime
+// has one; alongside another runtime it is refused like --adopt-guidance for
+// non-Pi instead of being silently ignored.
+func TestUpdateHermesProfileRequiresHermesRuntime(t *testing.T) {
+	fixture := newUpdateFixture(t)
+	for _, target := range []string{"pi", "opencode", "claude-code"} {
+		before := updateGuidanceTree(t, fixture.home)
+		code, stdout, stderr := runUpdateCommand(t, fixture.dependencies(runtimematrix.RuntimePi), "update", "--runtime", target, "--catalog", fixture.catalog, "--hermes-profile", "fleet")
+		if code != exitUsage || stdout != "" || stderr != "error=invalid_command\n" || !reflect.DeepEqual(before, updateGuidanceTree(t, fixture.home)) {
+			t.Fatalf("hermes-profile for %s = (%d, %q, %q)", target, code, stdout, stderr)
 		}
 	}
 }

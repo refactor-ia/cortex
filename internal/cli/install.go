@@ -195,8 +195,7 @@ func runDirectoryInstall(stdout, stderr io.Writer, target string, deps installDe
 
 // buildDirectoryRequests is the directory-mode counterpart of
 // buildInstallRequests: the same single-implementation candidate pipeline,
-// resolved into the caller-owned root, skill-only (QA actors render as skills
-// in #344, not here).
+// resolved into the caller-owned root.
 func buildDirectoryRequests(target string, deps installDependencies) ([]installtxn.GroupRequest, []projection.RuntimeResult, error) {
 	snapshot, err := builtinassets.Snapshot()
 	if err != nil {

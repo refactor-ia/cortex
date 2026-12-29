@@ -2,6 +2,7 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -13,6 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/refactor-ia/cortex/internal/builtinassets"
+	"github.com/refactor-ia/cortex/internal/constitution"
 	"github.com/refactor-ia/cortex/internal/installobserve"
 	"github.com/refactor-ia/cortex/internal/installstate"
 	"github.com/refactor-ia/cortex/internal/qaadmission"
@@ -21,9 +24,9 @@ import (
 	"github.com/refactor-ia/cortex/internal/qaroute"
 	"github.com/refactor-ia/cortex/internal/runtimecompat"
 	"github.com/refactor-ia/cortex/internal/runtimematrix"
-	"github.com/refactor-ia/cortex/internal/constitution"
 	"github.com/refactor-ia/cortex/internal/runtimeprobe"
 	"github.com/refactor-ia/cortex/internal/skilldest"
+	"github.com/refactor-ia/cortex/internal/skillrender"
 	"github.com/refactor-ia/cortex/internal/skillroot"
 	"github.com/refactor-ia/cortex/internal/uninstalltxn"
 )
@@ -207,7 +210,7 @@ func runDoctor(ctx context.Context, stdout, stderr io.Writer, runner runtimeprob
 		writeError(stderr, "probe_failed")
 		return exitFailure
 	}
-	if _, err := io.WriteString(stdout, doctorReport(ctx, matrix, catalogRoot)); err != nil {
+	if _, err := io.WriteString(stdout, doctorReport(ctx, matrix, catalogRoot, doctorGuidanceStates(resolveRoots))); err != nil {
 		writeError(stderr, "output_failed")
 		return exitFailure
 	}
@@ -289,7 +292,8 @@ const (
 	rootHelp = "usage: cortex <command> [arguments]\ncommands: doctor, install, update, uninstall, qa\noptions: --version, --help\n" +
 		"install [--target-dir <dir>]: configure every compatible present runtime, or project the\ncatalog as plain SKILL.md files into an existing directory (Agent Skills layout)\n" +
 		"doctor [--target-dir <dir>]: probe host/target; conflicts exit 3\n" +
-		"uninstall [--target-dir <dir>]: remove owned files from every runtime root, or from <dir>\n\n" + qaHelp
+		"uninstall [--target-dir <dir> | --hermes-profile <name>]: remove owned files from every\n" +
+		"runtime root, one named Hermes profile root, or <dir>\n\n" + qaHelp
 	// qaReportNote surfaces runtime prerequisites on non-catalog failures. It
 	// names no route: a refusal happens with a profile route resolved, with a
 	// placeholder route, or with no route resolved at all, so claiming one here
@@ -707,16 +711,86 @@ const doctorScopeNote = "note=qa_availability is backend/model readiness for qa_
 // It stays read-only. Only the runtimes the matrix reports present are probed,
 // and a probe is that backend's own fixed availability commands — never a
 // report run, and never a configuration write.
-func doctorReport(ctx context.Context, matrix runtimematrix.Matrix, catalogRoot string) string {
+func doctorReport(ctx context.Context, matrix runtimematrix.Matrix, catalogRoot string, guidance map[runtimematrix.RuntimeID]string) string {
 	var output strings.Builder
 	for _, decision := range matrix.Decisions {
 		line := installRuntimeLine(decision.ID, decision.Outcome, decision.Action, false)
 		present := decision.Outcome != runtimematrix.OutcomeAbsent
-		output.WriteString(strings.TrimSuffix(line, "\n") + qaBackendLine(ctx, decision.ID, present, catalogRoot) + "\n")
+		state := guidance[decision.ID]
+		if state == "" {
+			// An unresolvable root or catalog is not evidence of absence, so the
+			// field fails closed instead of claiming a state it did not observe.
+			state = "unknown"
+		}
+		output.WriteString(strings.TrimSuffix(line, "\n") + qaBackendLine(ctx, decision.ID, present, catalogRoot) + " guidance=" + state + "\n")
 	}
 	output.WriteString(doctorConstitutionLine())
 	output.WriteString(doctorScopeNote)
 	return output.String()
+}
+
+// doctorGuidanceLogicalID is the projected capability doctor reports on
+// (docs/design/project-constitution.md section 6: per runtime, guidance
+// present-and-current, drifted (preserved with a note) or absent).
+const (
+	doctorGuidanceLogicalID    = "skills/constitution"
+	doctorGuidanceRelativePath = "skills/cortex-constitution/SKILL.md"
+)
+
+// doctorGuidanceStates classifies every runtime's projected constitution
+// guidance against the embedded canonical projection. It is read-only: doctor
+// never writes, repairs or removes a drifted projection.
+func doctorGuidanceStates(resolveRoots func() ([]skillroot.UninstallRoot, error)) map[runtimematrix.RuntimeID]string {
+	states := map[runtimematrix.RuntimeID]string{}
+	canonical, err := doctorGuidanceContent()
+	if err != nil {
+		return states
+	}
+	roots, err := resolveRoots()
+	if err != nil {
+		return states
+	}
+	for _, root := range roots {
+		states[root.RuntimeID()] = doctorGuidanceState(root.RootPath(), canonical)
+	}
+	return states
+}
+
+// doctorGuidanceContent renders the canonical constitution guidance from the
+// embedded catalog: the same single-source bytes install projects.
+func doctorGuidanceContent() ([]byte, error) {
+	snapshot, err := builtinassets.Snapshot()
+	if err != nil {
+		return nil, err
+	}
+	set, err := skillrender.Render(snapshot)
+	if err != nil {
+		return nil, err
+	}
+	for _, skill := range set.Skills() {
+		if skill.LogicalID() == doctorGuidanceLogicalID {
+			return skill.Content(), nil
+		}
+	}
+	return nil, errors.New("embedded catalog carries no constitution guidance")
+}
+
+// doctorGuidanceState is one runtime's guidance verdict: absent when no
+// projection exists, current when it is byte-identical to the canonical
+// projection, and drifted for any present bytes that differ (the state
+// install and update preserve as user-owned instead of overwriting).
+func doctorGuidanceState(rootPath string, canonical []byte) string {
+	content, err := os.ReadFile(filepath.Join(rootPath, filepath.FromSlash(doctorGuidanceRelativePath)))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return "absent"
+		}
+		return "drifted"
+	}
+	if bytes.Equal(content, canonical) {
+		return "current"
+	}
+	return "drifted"
 }
 
 // doctorConstitutionLine reports the working directory's constitution
@@ -762,7 +836,7 @@ func defaultUninstallDependencies() uninstallDependencies {
 // scan: exactly the directory the caller installed into is inspected, and
 // only the files its ownership records name are removed.
 func runUninstallCommand(args []string, stdout, stderr io.Writer, deps uninstallDependencies) int {
-	targetDir, targetSet := "", false
+	targetDir, targetSet, profile, profileSet := "", false, "", false
 	for index := 0; index < len(args); index++ {
 		switch args[index] {
 		case "--target-dir":
@@ -772,17 +846,44 @@ func runUninstallCommand(args []string, stdout, stderr io.Writer, deps uninstall
 			}
 			targetDir, targetSet = args[index+1], true
 			index++
+		case "--hermes-profile":
+			// A given --hermes-profile is validated even when empty: an unset
+			// shell variable must never fall through to the all-roots uninstall.
+			if profileSet || index+1 >= len(args) || args[index+1] == "" {
+				writeError(stderr, "invalid_command")
+				return exitUsage
+			}
+			profile, profileSet = args[index+1], true
+			index++
 		default:
 			writeError(stderr, "invalid_command")
 			return exitUsage
 		}
 	}
+	// A directory target has no Hermes profile, so the two selections are
+	// mutually exclusive exactly like install's.
+	if targetSet && profileSet {
+		writeError(stderr, "invalid_command")
+		return exitUsage
+	}
 	// A given --target-dir is validated even when empty: an unset shell
 	// variable must never fall through to the all-roots uninstall.
-	if !targetSet {
-		return runUninstall(stdout, stderr, deps)
+	if targetSet {
+		return runDirectoryUninstall(targetDir, stdout, stderr, deps)
 	}
-	return runDirectoryUninstall(targetDir, stdout, stderr, deps)
+	// A named Hermes profile is its own root (#498): install --hermes-profile
+	// wrote it, so uninstall must resolve the same root or it leaves the
+	// profile's files behind while reporting not_installed.
+	if profileSet {
+		deps.resolveRoots = func() ([]skillroot.UninstallRoot, error) {
+			inputs, err := systemRootInputsForProfile(profile)
+			if err != nil {
+				return nil, err
+			}
+			return skillroot.ResolveUninstallRoots(inputs)
+		}
+	}
+	return runUninstall(stdout, stderr, deps)
 }
 
 // runDirectoryUninstall removes exactly the Cortex-owned files of one

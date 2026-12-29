@@ -68,6 +68,7 @@ const updateHelp = "usage: cortex update --runtime <pi|opencode|claude-code|herm
 	"Default mode is a read-only plan; --apply is required to write.\n" +
 	"--target-dir refreshes a previously installed directory target.\n" +
 	"--adopt-guidance is Pi-only explicit adoption of verified legacy external guidance.\n" +
+	"--hermes-profile is Hermes-only and selects one named Hermes profile root.\n" +
 	"Registered guidance updates need no repeated adoption; drift is always refused.\n" +
 	"Composed restart recovery is unsupported; the rollback command does not support it.\n" +
 	"Composed uninstall remains fail-closed pending external-guidance preservation.\n"
@@ -209,7 +210,7 @@ func parseUpdateArgs(args []string) (runtimematrix.RuntimeID, string, bool, bool
 	default:
 		return "", "", false, false, "", "", false
 	}
-	if catalogDir == "" || (adoptGuidance && runtimematrix.RuntimeID(runtimeID) != runtimematrix.RuntimePi) {
+	if catalogDir == "" || (adoptGuidance && runtimematrix.RuntimeID(runtimeID) != runtimematrix.RuntimePi) || (hermesProfile != "" && runtimematrix.RuntimeID(runtimeID) != runtimematrix.RuntimeHermes) {
 		return "", "", false, false, "", "", false
 	}
 	return runtimematrix.RuntimeID(runtimeID), catalogDir, apply, adoptGuidance, "", hermesProfile, true

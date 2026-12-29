@@ -1,6 +1,6 @@
 # Cortex
 
-Cortex puts a curated set of agent capabilities into the AI coding runtimes you already use. The source catalog contains fourteen capabilities for projection onto Pi, OpenCode, and Claude Code: six quality-assurance roles, one report-only QA guide, three maintainer skills, and four documentation guides. Hermes Agent is also a projection target for skills: installs go under the selected profile (`--hermes-profile <name>`, default `~/.hermes/skills/`).
+Cortex puts a curated set of agent capabilities into the AI coding runtimes you already use. The source catalog contains fifteen capabilities for projection onto Pi, OpenCode, and Claude Code: six quality-assurance roles, one report-only QA guide, three maintainer skills, one evidence-first methodology skill, and four documentation guides. Hermes Agent is also a projection target for skills: installs go under the selected profile (`--hermes-profile <name>`, default `~/.hermes/skills/`).
 
 It writes only its own files, transactionally, and removes exactly what it wrote on uninstall. It never installs or replaces a runtime, never touches your configuration, and does nothing at all when you are not running a Cortex command.
 
@@ -22,6 +22,7 @@ The repository includes the target architecture and community foundation. Implem
 | `maintainer-delivery` | An advisory checklist for taking an issue to merge; the operator decides and runs every step. |
 | `maintainer-triage` | Validates reports, versions and duplicates; tracks human feature decisions and applies authorized labels/comments. |
 | `maintainer-review` | Assesses solution fit, side effects, user experience, complexity and costs; recommendations are not merge permission. |
+| `evidence-first` | States the advisory evidence method: four evidence states, claim tables, the six-part delivery contract and warn before acting. |
 | `guide-writing` | Produces actionable project documentation with verified steps and honest status. |
 | `odd-roadmap` | Maintains a result-oriented roadmap coordination index without taking over the development workflow. |
 

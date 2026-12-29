@@ -15,7 +15,7 @@ import (
 	"github.com/refactor-ia/cortex/internal/skillrender"
 )
 
-const builtInFingerprint = "dbcb8a38a2ef55eae77062007a2543fce19344a42509eb72f4f7bf2bf9520922"
+const builtInFingerprint = "c59b00f201bfdbd9ad6ee52fba84c451955468673f4e3462fdef43ed1c0b0e49"
 
 func TestSnapshotLoadsEmbeddedCatalog(t *testing.T) {
 	snapshot, err := Snapshot()
@@ -29,12 +29,12 @@ func TestSnapshotLoadsEmbeddedCatalog(t *testing.T) {
 	if len(qualityAssurance.Capabilities()) != 7 {
 		t.Fatalf("quality-assurance capabilities = %d, want 7", len(qualityAssurance.Capabilities()))
 	}
-	if total := totalCapabilities(snapshot); total != 14 {
-		t.Fatalf("embedded capabilities = %d, want 14", total)
+	if total := totalCapabilities(snapshot); total != 15 {
+		t.Fatalf("embedded capabilities = %d, want 15", total)
 	}
 	reasoning := familyByID(t, snapshot, "reasoning")
-	if len(reasoning.Capabilities()) != 3 {
-		t.Fatalf("reasoning capabilities = %d, want 3", len(reasoning.Capabilities()))
+	if len(reasoning.Capabilities()) != 4 {
+		t.Fatalf("reasoning capabilities = %d, want 4", len(reasoning.Capabilities()))
 	}
 	documentation := familyByID(t, snapshot, "documentation")
 	if len(documentation.Capabilities()) != 4 {
@@ -115,6 +115,7 @@ var expectedDestinations = []string{
 	"skills/cortex-adversarial-tester/SKILL.md",
 	"skills/cortex-constitution/SKILL.md",
 	"skills/cortex-evidence-auditor/SKILL.md",
+	"skills/cortex-evidence-first/SKILL.md",
 	"skills/cortex-exploratory-tester/SKILL.md",
 	"skills/cortex-guide-writing/SKILL.md",
 	"skills/cortex-maintainer-delivery/SKILL.md",

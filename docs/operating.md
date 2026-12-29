@@ -482,6 +482,15 @@ parts involved, before and after captures when the interface changes, and the
 `Refs #N` or `Fixes #N` issue reference. It is projected like every other
 capability and takes no configuration.
 
+## Follow the evidence-first method
+
+The `evidence-first` skill (reasoning family) projects the
+[evidence-first operating method](design/evidence-first.md) into every runtime:
+four evidence states, a claim table per acceptance criterion, the six-part agent
+delivery contract and warn-before-acting. It is advisory: it reports what was
+and was not proven and decides nothing. It is projected like every other
+capability and takes no configuration.
+
 ## Where to read more
 
 - [Architecture overview](architecture/overview.md) — the target product contract (authority).

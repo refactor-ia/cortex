@@ -99,7 +99,7 @@ func TestBuiltInSourceResolvesEmbeddedSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	resolution, err := BuiltInSource().ResolveSnapshot(snapshot)
-	if err != nil || resolution.ID() != "catalog.1.dbcb8a38a2ef55eae77062007a2543fce19344a42509eb72f4f7bf2bf9520922" || resolution.CatalogVersion() != 1 || resolution.Fingerprint() != "dbcb8a38a2ef55eae77062007a2543fce19344a42509eb72f4f7bf2bf9520922" {
+	if err != nil || resolution.ID() != "catalog.1.c59b00f201bfdbd9ad6ee52fba84c451955468673f4e3462fdef43ed1c0b0e49" || resolution.CatalogVersion() != 1 || resolution.Fingerprint() != "c59b00f201bfdbd9ad6ee52fba84c451955468673f4e3462fdef43ed1c0b0e49" {
 		t.Fatalf("BuiltInSource().ResolveSnapshot() = (%+v, %v)", resolution, err)
 	}
 }

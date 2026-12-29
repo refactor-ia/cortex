@@ -114,6 +114,7 @@ func TestCLILifecycleOfflineProbedRuntimes(t *testing.T) {
 		"skills/adversarial-tester",
 		"skills/constitution",
 		"skills/evidence-auditor",
+		"skills/evidence-first",
 		"skills/exploratory-tester",
 		"skills/guide-writing",
 		"skills/maintainer-delivery",
@@ -205,7 +206,7 @@ func TestCLILifecycleOfflineProbedRuntimes(t *testing.T) {
 	assertSentinels()
 	assertOwnedAbsent()
 
-	expect("install", exitOK, "operation=install status=completed touch=applied create=66 replace=0 remove=0 unchanged=0 preserve=0 warning=uncertified_admission runtimes=1 certification=not_certified\n"+
+	expect("install", exitOK, "operation=install status=completed touch=applied create=70 replace=0 remove=0 unchanged=0 preserve=0 warning=uncertified_admission runtimes=1 certification=not_certified\n"+
 		"runtime=pi presence=present compatibility=compatible action=configure touch=applied\n"+
 		"runtime=opencode presence=present compatibility=compatible action=configure touch=applied\n"+
 		"runtime=claude-code presence=present compatibility=compatible action=configure touch=applied\n"+
@@ -213,7 +214,7 @@ func TestCLILifecycleOfflineProbedRuntimes(t *testing.T) {
 	assertSentinels()
 	assertInstalled()
 
-	expect("update", exitOK, "operation=update status=completed touch=applied create=0 replace=0 remove=0 unchanged=66 preserve=0 warning=uncertified_admission runtimes=1 certification=not_certified\n"+
+	expect("update", exitOK, "operation=update status=completed touch=applied create=0 replace=0 remove=0 unchanged=70 preserve=0 warning=uncertified_admission runtimes=1 certification=not_certified\n"+
 		"runtime=pi presence=present compatibility=compatible action=configure touch=applied\n"+
 		"runtime=opencode presence=present compatibility=compatible action=configure touch=applied\n"+
 		"runtime=claude-code presence=present compatibility=compatible action=configure touch=applied\n"+
@@ -221,10 +222,10 @@ func TestCLILifecycleOfflineProbedRuntimes(t *testing.T) {
 	assertSentinels()
 	assertUnchangedArtifacts()
 
-	expect("uninstall", exitOK, "runtime=pi uninstall=completed remove=21 absent=0 conflict=0\n"+
-		"runtime=opencode uninstall=completed remove=15 absent=0 conflict=0\n"+
-		"runtime=claude-code uninstall=completed remove=15 absent=0 conflict=0\n"+
-		"runtime=hermes uninstall=completed remove=15 absent=0 conflict=0\n")
+	expect("uninstall", exitOK, "runtime=pi uninstall=completed remove=22 absent=0 conflict=0\n"+
+		"runtime=opencode uninstall=completed remove=16 absent=0 conflict=0\n"+
+		"runtime=claude-code uninstall=completed remove=16 absent=0 conflict=0\n"+
+		"runtime=hermes uninstall=completed remove=16 absent=0 conflict=0\n")
 	assertSentinels()
 	assertOwnedAbsent()
 

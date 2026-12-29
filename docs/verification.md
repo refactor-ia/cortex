@@ -232,7 +232,8 @@ Recorded 2026-12-11 on v0.1.0-beta.4, one `cortex qa run` per role with the `pi`
 | Linux AMD64 (agent-gentle) | 6 of 6 | 6 | exit 0 and a bounded report for every role |
 
 - Models are the ones the host's route profile selects; Cortex applies no fallback. The run proves the command reaches the backend and returns a report on each host, not that the reports agree with each other.
-- Not recorded: agent-dev (its route profile sends Pi to a provider the current policy does not admit, so the run refuses at route resolution; the profile is user-owned and was not changed), nan and tars (no Pi route profile), and the OpenCode backend everywhere (no configurable route).
+- Third host (2026-12-30): on agent-dev, after its route profile was changed to the provider its policy admits and its catalog directory refreshed to the published release, six of six roles pass with the Pi backend on v0.1.0-beta.5.
+- Not recorded: nan and tars have no authenticated Pi provider, so no Pi run can complete there until the operator signs in on each host. The OpenCode backend is not installed on any host and is out of scope by the maintainer's decision.
 - Each report was checked for exit status, non-empty output and the absence of an error line. The report texts are not published.
 
 ### Beta5 published release

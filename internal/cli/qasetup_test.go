@@ -6,10 +6,12 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/refactor-ia/cortex/internal/qarole"
+	"github.com/refactor-ia/cortex/internal/qaroute"
 )
 
 func runQASetupFixture(t *testing.T, args ...string) (int, string, string) {
@@ -101,6 +103,128 @@ func TestQASetupRefusesUnknownRole(t *testing.T) {
 	}
 	if after := must(os.ReadFile(path)); !bytes.Equal(before, after) {
 		t.Fatalf("profile changed after refusal:\n%s", after)
+	}
+}
+
+func TestQASetupRolePreservesValidSiblingProfiles(t *testing.T) {
+	catalog := qaSetupCatalogFixture(t)
+	path := filepath.Join(catalog, "cortex", "qa-profiles.json")
+	before := `{"schemaVersion":1,"defaultProfile":"mine","profiles":{"mine":{"routes":{"test-runner":{"claude":{"provider":"p","model":"old","effort":"high"},"pi":{"model":"pi-model"}},"adversarial-tester":{"claude":{"model":"sibling"}}}},"other":{"routes":{"test-runner":{"opencode":{"provider":"other","model":"other-model"}}}}}}`
+	mustOK(os.MkdirAll(filepath.Dir(path), 0o700))
+	mustOK(os.WriteFile(path, []byte(before), 0o600))
+	code, stdout, stderr := runQASetupFixture(t, "--catalog", catalog, "--backend", "claude", "--provider", "p", "--model", "new", "--role", "test-runner")
+	if code != exitOK || stderr != "" || !strings.Contains(stdout, "qa route profile written") {
+		t.Fatalf("valid profile = %d stdout %q stderr %q", code, stdout, stderr)
+	}
+	after := must(os.ReadFile(path))
+	if _, valid := qaroute.ProfileIDs(after); !valid {
+		t.Fatal("written profile rejected by runtime decoder")
+	}
+	var got, want any
+	mustOK(json.Unmarshal(after, &got))
+	mustOK(json.Unmarshal([]byte(strings.Replace(before, `"model":"old"`, `"model":"new"`, 1)), &want))
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("modified more than the requested route:\n%s", after)
+	}
+}
+
+func TestQASetupRoleRefusesSchemaInvalidProfileUnchanged(t *testing.T) {
+	valid := `{"schemaVersion":1,"defaultProfile":"mine","profiles":{"mine":{"routes":{"test-runner":{"pi":{"provider":"p","model":"m","effort":"high"}}}}}}`
+	for _, testCase := range []struct{ name, old, replacement string }{
+		{"unknown root field", `"schemaVersion":1`, `"schemaVersion":1,"note":"x"`},
+		{"unknown profile field", `"mine":{"routes"`, `"mine":{"note":"x","routes"`},
+		{"unknown route field", `"effort":"high"`, `"effort":"high","note":"x"`},
+		{"unsupported schema", `"schemaVersion":1`, `"schemaVersion":2`},
+		{"missing default", `"defaultProfile":"mine",`, ``},
+		{"nonexistent default", `"defaultProfile":"mine"`, `"defaultProfile":"absent"`},
+		{"nonobject routes", `"routes":{"test-runner":{"pi":{"provider":"p","model":"m","effort":"high"}}}`, `"routes":null`},
+		{"unknown role", `"test-runner"`, `"unknown-role"`},
+		{"unknown backend", `"pi"`, `"unknown-backend"`},
+		{"nontext route", `"model":"m"`, `"model":42`},
+		{"oversized route", `"model":"m"`, `"model":"` + strings.Repeat("m", 129) + `"`},
+		{"duplicate member", `"model":"m"`, `"model":"m","model":"other"`},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			catalog := qaSetupCatalogFixture(t)
+			path := filepath.Join(catalog, "cortex", "qa-profiles.json")
+			before := []byte(strings.Replace(valid, testCase.old, testCase.replacement, 1) + "\n")
+			if !json.Valid(before) {
+				t.Fatal("fixture must be valid JSON")
+			}
+			mustOK(os.MkdirAll(filepath.Dir(path), 0o700))
+			mustOK(os.WriteFile(path, before, 0o600))
+			code, stdout, stderr := runQASetupFixture(t, "--catalog", catalog, "--backend", "claude", "--provider", "p2", "--model", "m2", "--role", "adversarial-tester")
+			if code != exitFailure || stdout != "" || !strings.HasPrefix(stderr, "error=setup_failed\n") {
+				t.Errorf("invalid profile = %d stdout %q stderr %q", code, stdout, stderr)
+			}
+			if after := must(os.ReadFile(path)); !bytes.Equal(before, after) {
+				t.Errorf("invalid profile was rewritten:\n%s", after)
+			}
+		})
+	}
+}
+
+func TestQASetupRoleRefusesInvalidMergedProfile(t *testing.T) {
+	for _, existing := range []bool{false, true} {
+		name := "fresh"
+		if existing {
+			name = "existing"
+		}
+		t.Run(name, func(t *testing.T) {
+			catalog := qaSetupCatalogFixture(t)
+			path := filepath.Join(catalog, "cortex", "qa-profiles.json")
+			var before []byte
+			if existing {
+				code, _, stderr := runQASetupFixture(t, "--catalog", catalog, "--backend", "claude", "--provider", "p", "--model", "m", "--role", "test-runner")
+				if code != exitOK {
+					t.Fatalf("seed role = %d %q", code, stderr)
+				}
+				before = must(os.ReadFile(path))
+			}
+			code, stdout, stderr := runQASetupFixture(t, "--catalog", catalog, "--backend", "claude", "--provider", "p", "--model", strings.Repeat("m", 129), "--role", "adversarial-tester")
+			if code != exitFailure || stdout != "" || !strings.HasPrefix(stderr, "error=setup_failed\n") {
+				t.Errorf("invalid merge = %d stdout %q stderr %q", code, stdout, stderr)
+			}
+			if existing {
+				if after := must(os.ReadFile(path)); !bytes.Equal(before, after) {
+					t.Error("profile changed after invalid merge")
+				}
+			} else if _, err := os.Stat(filepath.Dir(path)); !os.IsNotExist(err) {
+				t.Errorf("profile tree created after invalid merge: %v", err)
+			}
+		})
+	}
+}
+
+func TestQASetupRefusesDanglingRoleBeforeProbeOrWrite(t *testing.T) {
+	for _, backend := range []string{"claude", "pi"} {
+		t.Run(backend, func(t *testing.T) {
+			catalog := qaSetupCatalogFixture(t)
+			for role, model := range map[string]string{"test-runner": "opus", "adversarial-tester": "sonnet"} {
+				code, _, stderr := runQASetupFixture(t, "--catalog", catalog, "--backend", "claude", "--provider", "anthropic", "--model", model, "--role", role)
+				if code != exitOK {
+					t.Fatalf("seed role = %d %q", code, stderr)
+				}
+			}
+			path := filepath.Join(catalog, "cortex", "qa-profiles.json")
+			before := must(os.ReadFile(path))
+			resolver := &refusingPi{}
+			original := qaPiResolver
+			qaPiResolver = resolver
+			t.Cleanup(func() { qaPiResolver = original })
+			stdout, stderr := &bytes.Buffer{}, &bytes.Buffer{}
+			args := []string{"qa", "setup", "--catalog", catalog, "--provider", "anthropic", "--model", "sonnet", "--backend", backend, "--role"}
+			code := Run(context.Background(), args, stdout, stderr, nil)
+			if code != exitUsage || stdout.Len() != 0 || stderr.String() != "error=invalid_arguments\n"+qaSetupUsageLine {
+				t.Errorf("dangling role = %d stdout %q stderr %q", code, stdout.String(), stderr.String())
+			}
+			if resolver.calls != 0 {
+				t.Errorf("probed runtime %d times", resolver.calls)
+			}
+			if after := must(os.ReadFile(path)); !bytes.Equal(before, after) {
+				t.Errorf("profile changed after refusal:\n%s", after)
+			}
+		})
 	}
 }
 

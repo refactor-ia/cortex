@@ -377,7 +377,12 @@ run looks like, and where it currently stops:
    other backend route, and the rest of the profile are preserved, so roles can be
    routed to different models (#453). An unknown role is refused with
    `error=unknown_role`, the valid role ids are listed, and the profile is left
-   unchanged. Without `--role` all roles are written as above.
+   unchanged. A missing flag value (including a dangling `--role`) is refused with
+   `error=invalid_arguments` before any runtime probe or profile write. Role-specific
+   writes require an existing profile to pass the same schema validation as `qa run`:
+   invalid profiles, including unknown fields, are refused unchanged. The merged
+   profile is also validated before writing. Without `--role` all roles are written
+   as above.
    To configure visually, run `cortex qa setup --catalog <catalog-root>` with no other
    flags from a terminal (stdin and stdout both a TTY). It opens a table of every
    role and backend with its effective provider/model/effort and source (the same

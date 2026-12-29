@@ -27,6 +27,9 @@ import (
 // decision, layer 2).
 func runQASetup(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	values := map[string]string{}
+	if len(args)%2 != 0 {
+		return qaSetupUsage(stderr)
+	}
 	for index := 0; index+1 < len(args); index += 2 {
 		flag, value := args[index], args[index+1]
 		if value == "" || !strings.HasPrefix(flag, "--") {
@@ -215,15 +218,19 @@ func knownQARole(role string) bool {
 }
 
 // writeQAProfileRole sets one role's route for one backend in the existing
-// user-owned profile and preserves everything else in the file: other roles,
-// other backends, other profiles and unknown fields (#453). A missing profile
-// starts as the qa-fleet profile writeQAProfile would create.
+// user-owned profile and preserves valid sibling roles, backends and profiles
+// (#453). Existing and merged documents must pass the runtime profile decoder;
+// invalid profiles are refused unchanged. A missing profile starts as the
+// qa-fleet profile writeQAProfile would create.
 func writeQAProfileRole(catalog, role, backend, provider, model, effort string) error {
 	path := filepath.Join(catalog, "cortex", "qa-profiles.json")
 	document := map[string]any{}
 	existing, err := os.ReadFile(path)
 	switch {
 	case err == nil:
+		if _, valid := qaroute.ProfileIDs(existing); !valid {
+			return fmt.Errorf("existing profile %s is invalid", path)
+		}
 		if err := json.Unmarshal(existing, &document); err != nil {
 			return fmt.Errorf("existing profile %s is not valid JSON: %w", path, err)
 		}
@@ -243,10 +250,14 @@ func writeQAProfileRole(catalog, role, backend, provider, model, effort string) 
 	if err != nil {
 		return err
 	}
+	encoded = append(encoded, '\n')
+	if _, valid := qaroute.ProfileIDs(encoded); !valid {
+		return fmt.Errorf("updated profile %s is invalid", path)
+	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	return os.WriteFile(path, append(encoded, '\n'), 0o600)
+	return os.WriteFile(path, encoded, 0o600)
 }
 
 // qaJSONObject returns parent[key] as an object, creating it when absent or

@@ -68,7 +68,7 @@ func TestProbeAuth(t *testing.T) {
 		{"missing no refresh evidence fails normalization", AuthProbeInput{Provider: "nan", Stdout: ready, Complete: true, ExitCode: 0}, false, qaadmission.CodeNormalizationFailed},
 		{"duplicate JSON key fails normalization", authInput([]byte(`{"status":"ready","status":"ready","provider":"example-provider","authType":"api_key"}`), 0), false, qaadmission.CodeNormalizationFailed},
 		{"unknown JSON field fails normalization", authInput([]byte(`{"status":"ready","provider":"example-provider","authType":"api_key","extra":"x"}`), 0), false, qaadmission.CodeNormalizationFailed},
-		{"trailing JSON fails normalization", authInput(append(append([]byte{}, ready...), []byte(` {}`)...), 0), false, qaadmission.CodeNormalizationFailed},
+		{"trailing JSON fails normalization", routeAuthInput("nan", append(append([]byte{}, ready...), []byte(` {}`)...), 0), false, qaadmission.CodeNormalizationFailed},
 		{"primitive JSON fails normalization", authInput([]byte(`true`), 0), false, qaadmission.CodeNormalizationFailed},
 		{"invalid UTF-8 fails normalization", authInput([]byte{0xff}, 0), false, qaadmission.CodeNormalizationFailed},
 		{"overflow fails normalization", authInput(bytes.Repeat([]byte("x"), maxAuthOutputBytes+1), 0), false, qaadmission.CodeNormalizationFailed},

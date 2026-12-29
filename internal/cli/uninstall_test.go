@@ -163,7 +163,7 @@ func TestUninstallHermesProfileRemovesNamedProfileInstall(t *testing.T) {
 	if code := runWithUninstallDependencies(context.Background(), []string{"uninstall", "--hermes-profile", "fleet"}, &stdout, &stderr, nil, defaultUninstallDependencies()); code != exitOK || stderr.Len() != 0 {
 		t.Fatalf("profile uninstall = (%d, %q, %q)", code, stdout.String(), stderr.String())
 	}
-	want := "runtime=pi uninstall=completed remove=21 absent=0 conflict=0\n" +
+	want := "runtime=pi uninstall=completed remove=22 absent=0 conflict=0\n" +
 		"runtime=opencode uninstall=not_installed remove=0 absent=0 conflict=0\n" +
 		"runtime=claude-code uninstall=completed remove=16 absent=0 conflict=0\n" +
 		"runtime=hermes uninstall=completed remove=16 absent=0 conflict=0\n"

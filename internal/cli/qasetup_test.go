@@ -81,6 +81,31 @@ func TestQASetupRoleOnFreshCatalogWritesOneRole(t *testing.T) {
 	}
 }
 
+// #530: a dangling --role — either a flag token consumed as the previous
+// flag's value or a lone trailing token — is refused with invalid_arguments
+// before any profile write instead of rewriting every role.
+func TestQASetupRefusesDanglingFlagArguments(t *testing.T) {
+	catalog := qaSetupCatalogFixture(t)
+	if code, _, stderr := runQASetupFixture(t, "--catalog", catalog, "--backend", "claude", "--provider", "anthropic", "--model", "opus", "--role", "test-runner"); code != exitOK {
+		t.Fatalf("role setup = %d %q", code, stderr)
+	}
+	path := filepath.Join(catalog, "cortex", "qa-profiles.json")
+	before := must(os.ReadFile(path))
+	for name, args := range map[string][]string{
+		"flag token consumed as value": {"--catalog", catalog, "--backend", "claude", "--provider", "p", "--model", "--role"},
+		"trailing dangling role":       {"--catalog", catalog, "--backend", "claude", "--provider", "p", "--model", "m", "--role"},
+		"trailing dangling provider":   {"--catalog", catalog, "--backend", "claude", "--model", "m", "--provider"},
+	} {
+		code, stdout, stderr := runQASetupFixture(t, args...)
+		if code != exitUsage || stdout != "" || stderr != "error=invalid_arguments\n"+qaSetupUsageLine {
+			t.Fatalf("%s = (%d, %q, %q), want invalid_arguments", name, code, stdout, stderr)
+		}
+		if after := must(os.ReadFile(path)); !bytes.Equal(before, after) {
+			t.Fatalf("%s rewrote the profile: %s", name, after)
+		}
+	}
+}
+
 // S3: an unknown role is refused, valid ids listed, file unchanged.
 func TestQASetupRefusesUnknownRole(t *testing.T) {
 	catalog := qaSetupCatalogFixture(t)
@@ -247,5 +272,23 @@ func TestQASetupWithoutRoleRewritesAllRoles(t *testing.T) {
 		if byBackend["pi"] != (qaProfileRoute{Provider: "openai-codex", Model: "gpt-5.6-terra", Effort: "low"}) {
 			t.Fatalf("role %s = %+v", role, byBackend)
 		}
+	}
+}
+
+// TestQASetupRoleRefusesAProfileTheRunWouldReject pins issues #474 and #462:
+// a file that is valid JSON but not a valid route profile is neither merged
+// nor reported as written; the run would refuse it, so setup must too.
+func TestQASetupRoleRefusesAProfileTheRunWouldReject(t *testing.T) {
+	catalog := qaSetupCatalogFixture(t)
+	path := filepath.Join(catalog, "cortex", "qa-profiles.json")
+	invalid := []byte(`{"schemaVersion":2,"defaultProfile":"qa-fleet","profiles":{"qa-fleet":{"routes":{"requirements-analyst":{"pi":{"provider":"example-provider","model":"m","effort":"low"}}}}}}` + "\n")
+	mustOK(os.MkdirAll(filepath.Dir(path), 0o700))
+	mustOK(os.WriteFile(path, invalid, 0o600))
+	code, stdout, stderr := runQASetupFixture(t, "--catalog", catalog, "--provider", "openai-codex", "--model", "gpt-5.6-terra", "--role", "requirements-analyst")
+	if code == exitOK || strings.Contains(stdout, "written") {
+		t.Fatalf("setup over an invalid profile = %d stdout %q stderr %q", code, stdout, stderr)
+	}
+	if after := must(os.ReadFile(path)); !bytes.Equal(invalid, after) {
+		t.Fatalf("invalid profile was rewritten:\n%s", after)
 	}
 }

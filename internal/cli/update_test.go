@@ -532,6 +532,18 @@ func TestUpdateHermesProfileRequiresHermesRuntime(t *testing.T) {
 	}
 }
 
+// An empty --hermes-profile value must be refused: an unset shell variable
+// would otherwise select the default profile silently.
+func TestUpdateRefusesEmptyHermesProfile(t *testing.T) {
+	fixture := newUpdateFixture(t)
+	fixture.catalog, fixture.patched = must(filepath.Abs(fixture.catalog)), must(filepath.Abs(fixture.patched))
+	deps := fixture.dependencies(runtimematrix.RuntimeHermes)
+	code, stdout, stderr := runUpdateCommand(t, deps, "update", "--runtime", "hermes", "--catalog", fixture.catalog, "--hermes-profile", "")
+	if code != exitUsage || stdout != "" || stderr != "error=invalid_command\n" {
+		t.Fatalf("update with empty profile = (%d, %q, %q)", code, stdout, stderr)
+	}
+}
+
 func TestUpdateHermesProfileFlagResolvesNamedProfileRoot(t *testing.T) {
 	fixture := newUpdateFixture(t)
 	fixture.catalog, fixture.patched = must(filepath.Abs(fixture.catalog)), must(filepath.Abs(fixture.patched))

@@ -22,8 +22,8 @@ const (
 
 // Entry is one mandate or recommendation parsed from a fixed section.
 type Entry struct {
-	Section string // one of the five fixed section names
-	Text    string // the entry line, verbatim
+	Section   string // one of the five fixed section names
+	Text      string // the entry line, verbatim
 	Mandatory bool
 }
 
@@ -73,12 +73,13 @@ func Parse(content []byte) (*Document, error) {
 	}
 	header := rest[:end]
 	body := rest[end+len(fence)+1:]
-	project, amended := "", ""
+	project, amended, version := "", "", ""
 	for _, line := range strings.Split(header, "\n") {
 		line = strings.TrimSpace(line)
 		if value, ok := strings.CutPrefix(line, "constitution:"); ok {
-			if strings.TrimSpace(value) != "v1" {
-				return nil, fmt.Errorf("constitution: unsupported version %q", strings.TrimSpace(value))
+			version = strings.TrimSpace(value)
+			if version != "v1" {
+				return nil, fmt.Errorf("constitution: unsupported version %q", version)
 			}
 		} else if value, ok := strings.CutPrefix(line, "project:"); ok {
 			project = strings.TrimSpace(value)
@@ -86,7 +87,9 @@ func Parse(content []byte) (*Document, error) {
 			amended = strings.TrimSpace(value)
 		}
 	}
-	if project == "" || amended == "" {
+	// The version declaration is part of the v1 header: a header that never
+	// declares it is malformed, not an implicit v1 (#505).
+	if version == "" || project == "" || amended == "" {
 		return nil, fmt.Errorf("constitution: incomplete metadata header")
 	}
 	doc := &Document{Project: project, Amended: amended}

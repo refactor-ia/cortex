@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
 )
 
@@ -413,13 +412,14 @@ func restartDirectoryPlan(t *testing.T, root string, version int, paths []string
 			continue
 		}
 		must(t, os.Mkdir(filepath.Join(root, value), 0o700))
-		info, err := os.Lstat(filepath.Join(root, value))
+		path := filepath.Join(root, value)
+		info, err := os.Lstat(path)
 		must(t, err)
-		stat, ok := info.Sys().(*syscall.Stat_t)
-		if !ok || stat.Ino == 0 {
+		device, inode, ok := directoryIdentity(path, info)
+		if !ok || inode == 0 {
 			t.Fatal("directory identity is unavailable")
 		}
-		accepted[index] = AcceptedDirectory{Path: value, Device: uint64(stat.Dev), Inode: uint64(stat.Ino), Mode: uint32(info.Mode().Perm())}
+		accepted[index] = AcceptedDirectory{Path: value, Device: device, Inode: inode, Mode: uint32(info.Mode().Perm())}
 	}
 	plan, err := planRestartEvidence(Snapshot{Manifest: Manifest{Version: version, AbsentDirectories: absent, AcceptedDirectories: accepted}}, nil)
 	must(t, err)
@@ -570,13 +570,14 @@ func acceptedRestartDirectories(t *testing.T, root string, absent []directoryEnt
 	t.Helper()
 	accepted := make([]AcceptedDirectory, len(absent))
 	for index, directory := range absent {
-		info, err := os.Lstat(filepath.Join(root, directory.Path))
+		path := filepath.Join(root, directory.Path)
+		info, err := os.Lstat(path)
 		must(t, err)
-		stat, ok := info.Sys().(*syscall.Stat_t)
-		if !ok || stat.Ino == 0 {
+		device, inode, ok := directoryIdentity(path, info)
+		if !ok || inode == 0 {
 			t.Fatal("directory identity is unavailable")
 		}
-		accepted[index] = AcceptedDirectory{Path: directory.Path, Device: uint64(stat.Dev), Inode: uint64(stat.Ino), Mode: uint32(info.Mode().Perm())}
+		accepted[index] = AcceptedDirectory{Path: directory.Path, Device: device, Inode: inode, Mode: uint32(info.Mode().Perm())}
 	}
 	return accepted
 }

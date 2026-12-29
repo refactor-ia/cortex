@@ -15,7 +15,7 @@ import (
 	"github.com/refactor-ia/cortex/internal/skillrender"
 )
 
-const builtInFingerprint = "c59b00f201bfdbd9ad6ee52fba84c451955468673f4e3462fdef43ed1c0b0e49"
+const builtInFingerprint = "05f789e16ed7d6580d01c04f238500c060fa7b6c0a95243ca11ab231d5f64d05"
 
 func TestSnapshotLoadsEmbeddedCatalog(t *testing.T) {
 	snapshot, err := Snapshot()

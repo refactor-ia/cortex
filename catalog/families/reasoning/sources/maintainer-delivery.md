@@ -17,6 +17,9 @@ the harness workflow or its consent prompts.
   Follow `cortex-maintainer-review` Integration Contract
   for bounded consultations, evidence dependencies and evidence-linked handoffs,
   including applied/proposed/denied actions and authorization limits.
+  Consume `cortex-evidence-first` for the claim table, the four evidence states
+  and the six-part delivery contract; this skill requires that contract but owns
+  neither the method nor any gate.
 - Consult `cortex-maintainer-triage` only for missing
   intake facts, without restarting its full workflow. Reuse current evidence and human feature decision;
   unresolved triage remains unresolved, not implied acceptance. Triage owns
@@ -66,6 +69,21 @@ re-scoping with the operator when review load grows.
   pre-existing. See "Baseline differential diagnosis" below. Never call red
   green.
 
+## Delivery contract
+
+Require the six-part delivery defined by `cortex-evidence-first` — Changed,
+Tested how, Not tested, Side effects, Failed or not done, Warnings — from every
+worker and in this skill's own delivery guidance. Every part is present; state
+"none" explicitly where there is nothing. A delivery missing any part is
+Unverified: name the missing part and the next action. A delivery that omits an
+observed failed check is undisclosed, never Verified. These are findings, not
+refusals or gates: they block nothing, change no labels, comments or other state
+and authorize no merge.
+
+For tested-how entries, reference the Gentle AI worker `validation` format
+(`<command>: <observed result>`) instead of defining a separate result format,
+with bounded, redacted output and who observed each result.
+
 ## 4. Review and PR
 
 - Use `cortex-maintainer-review` for solution
@@ -80,9 +98,11 @@ re-scoping with the operator when review load grows.
 - Before pushing or opening a PR, consult the repository's branch protection
   and push policy. Repeat the race check, use the repo template and accepted
   closing keyword when this PR completes the issue (e.g. `Fixes #N`), with
-  verification (command, result, SHA), advisories and out-of-scope. Use
-  `Refs #N` instead only for a deliberately partial or WIP PR that does not
-  close the issue on its own (e.g. one link in a stacked chain).
+  verification in the Gentle AI worker `validation` format
+  (`<command>: <observed result>`), the candidate SHA, the six delivery parts,
+  advisories and out-of-scope. Use `Refs #N` instead only for a deliberately
+  partial or WIP PR that does not close the issue on its own (e.g. one link in a
+  stacked chain).
 
 ## 5. While waiting: next issue
 
@@ -227,4 +247,6 @@ This skill executes and gates nothing. It never runs a command, labels an
 issue, commits, pushes, opens or merges a PR, grants review consent, or
 overrides harness workflow or its consent prompts on its own. Every action
 described above remains the operator's decision, run through the operator's
-own tooling.
+own tooling. Its delivery guidance returns the six-part contract: a missing
+part is Unverified with the missing part and next action named, and an omitted
+observed failed check is undisclosed, never Verified.

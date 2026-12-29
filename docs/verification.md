@@ -235,6 +235,17 @@ Recorded 2026-12-11 on v0.1.0-beta.4, one `cortex qa run` per role with the `pi`
 - Not recorded: agent-dev (its route profile sends Pi to a provider the current policy does not admit, so the run refuses at route resolution; the profile is user-owned and was not changed), nan and tars (no Pi route profile), and the OpenCode backend everywhere (no configurable route).
 - Each report was checked for exit status, non-empty output and the absence of an error line. The report texts are not published.
 
+### Beta5 published release
+
+[v0.1.0-beta.5](https://github.com/refactor-ia/cortex/releases/tag/v0.1.0-beta.5) was published on 2026-12-30 as an uncertified prerelease from commit `e52c3eccb9f34ddc395de3421aa100ea210a2234`. It adds the evidence-first method (capability, consumers, QA-role routing and the reference example), the per-runtime guidance state in `doctor`, `uninstall --hermes-profile`, the setup and constitution fixes, and the Windows build. The embedded catalog grows to fifteen capabilities (fingerprint `d393a731efe2a60040e82e2385d6cbafa55bd9bf2cc41d5c5f674a8c4c32319f`). Archive SHA-256: darwin_arm64 `c59187cc5c7290732450acd8d85551c0d1d6635d062305e8b285e2c1da3df387`, linux_amd64 `150e35b664c978b28c0f5f54e2b396eef15143e3c425634c9893d8983d9db622`.
+
+- The tag resolves to that commit; the five downloaded assets pass `SHA256SUMS` and are byte-identical to the built ones.
+- The lifecycle check on this build passes 15/15 on macOS ARM64 and Linux AMD64 (fresh HOME, alpha20 and alpha19 baselines), with a backup captured on the real-change update.
+- Fleet deployment: Mac, agent-dev, agent-gentle, nan and tars verified at this revision, each host's catalog directory refreshed with the user-owned catalog configuration preserved, and every runtime update plan reporting all artifacts unchanged. On two hosts the install recreated Cortex projections that were no longer on disk; the cause was not identified.
+- Observed on the Mac after deployment: `doctor` reports `guidance=current` for Pi, OpenCode and Claude Code and `guidance=absent` for Hermes, which has no install there.
+
+Limits: no real-model invocation was run for this release. The beta4 capability-invocation evidence covers fourteen of the fifteen capabilities; the new `evidence-first` capability has no recorded invocation. The Windows binary was cross-compiled and not executed.
+
 ## Historical runtime admission evidence
 
 This predates alpha20 and does not certify its runtime versions. The following isolated marker installation, readback, acknowledgement, and cleanup evidence succeeded with zero retries, exit 0, and no timeouts or overflows. Marker `98372fc8807c2965cb1062664614ea8c1773f240bca7fb97c2d1dcb78b9fe3f6`; snapshot `6f08ee25dc84c7cba2be78deab7eeaca8585d5fa1528795a9256e642854fac88`.

@@ -10,7 +10,7 @@ RefactorIA stewards Cortex product scope, architecture, releases, trademark and 
 
 | Role | Responsibilities |
 | --- | --- |
-| Contributors | Participate through issues, pull requests, discussions when enabled, and other community spaces while following repository policies. |
+| Contributors | Participate through issues, discussions when enabled, and other community spaces while following repository policies. |
 | Maintainers | Review and maintain project work, make day-to-day technical decisions within the target architecture, and disclose conflicts of interest or recuse themselves where appropriate. |
 | Community Moderators | RefactorIA maintainers designated to receive and handle confidential conduct reports under the [Code of Conduct](CODE_OF_CONDUCT.md). |
 

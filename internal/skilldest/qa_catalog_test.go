@@ -30,7 +30,7 @@ func TestProductionCatalogProjectsExactlyTheQAFleet(t *testing.T) {
 			continue
 		}
 		if manifest.ID == "reasoning" {
-			if len(manifest.Capabilities) != 3 || len(manifest.Agents) != 0 {
+			if len(manifest.Capabilities) != 4 || len(manifest.Agents) != 0 {
 				t.Fatalf("reasoning capabilities = %#v, agents %#v, want three non-agent skills", manifest.Capabilities, manifest.Agents)
 			}
 			continue

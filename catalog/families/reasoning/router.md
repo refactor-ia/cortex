@@ -6,6 +6,7 @@ and advisory delivery guidance. Select by intent, not a mandatory pipeline:
 - Issue/PR intake, duplicates, versions or feature pool: `cortex-maintainer-triage`.
 - Direct PR/diff solution assessment: `cortex-maintainer-review`.
 - Coordinating accepted work toward merge: `cortex-maintainer-delivery`.
+- Evidence states, claim tables and the six-part delivery contract: `cortex-evidence-first`.
 
 Consult another capability only for named missing facts and return to the caller;
 never restart its workflow recursively. Review owns technical criteria and the

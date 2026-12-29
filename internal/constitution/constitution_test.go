@@ -67,15 +67,29 @@ func TestInspectUnsupportedVersion(t *testing.T) {
 
 func TestInspectMalformedVariants(t *testing.T) {
 	cases := map[string]string{
-		"missing project":       strings.Replace(validV1, "project: refactor-ia/cortex\n", "", 1),
-		"missing amended":       strings.Replace(validV1, "amended: 2026-12-09\n", "", 1),
-		"unterminated header":   strings.Replace(validV1, "---\n## Stack", "## Stack", 1),
-		"unknown section":       strings.Replace(validV1, "## Stack", "## Made Up", 1),
+		"missing project":     strings.Replace(validV1, "project: refactor-ia/cortex\n", "", 1),
+		"missing amended":     strings.Replace(validV1, "amended: 2026-12-09\n", "", 1),
+		"missing version":     strings.Replace(validV1, "constitution: v1\n", "", 1),
+		"unterminated header": strings.Replace(validV1, "---\n## Stack", "## Stack", 1),
+		"unknown section":     strings.Replace(validV1, "## Stack", "## Made Up", 1),
 	}
 	for name, content := range cases {
 		if ins := Inspect([]byte(content)); ins.State != NotAvailable {
 			t.Fatalf("%s = %+v, want not_available", name, ins)
 		}
+	}
+}
+
+// #505: the spec makes `constitution: v1` part of the metadata header, so a
+// header that declares no version at all is malformed and fails closed; a
+// missing line is not the same as a supported version.
+func TestInspectMalformedHeaderWithoutVersion(t *testing.T) {
+	content := strings.Replace(validV1, "constitution: v1\n", "", 1)
+	if ins := Inspect([]byte(content)); ins.State != NotAvailable || ins.Document != nil {
+		t.Fatalf("versionless header = %+v, want not_available", ins)
+	}
+	if _, err := Parse([]byte(content)); err == nil {
+		t.Fatal("Parse accepted a metadata header without the constitution version line")
 	}
 }
 

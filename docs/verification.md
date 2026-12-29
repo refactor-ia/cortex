@@ -116,6 +116,8 @@ Both platforms produced the same results:
 
 Pi guidance refusal and OpenCode stay experimental and were not rechecked here.
 
+Disposition of the alpha20 baseline gap for beta1: the two isolated local QA/update tests named in the alpha20 section were not re-run in isolation against the beta1 candidate, and this record does not claim they pass. What is on record is that the source CI, which runs the whole suite, passed on every commit of the candidate chain and on the published release commit. If one of those two tests fails again in an isolated local run, report its output with the host details instead of retrying or treating a passing CI run as covering it.
+
 ### Beta1 capability invocation evidence (candidate rc.2)
 
 Recorded 2026-12-04 on the same rc.2 archives; every statement below is operator-reported. One real Claude Code invocation per capability and platform ran: 24 of 24 combinations passed.

@@ -32,7 +32,7 @@ Cortex writes a curated set of agent capabilities (skills, and on Pi also agents
 Each line is one runtime:
 
 ```
-runtime=pi presence=present compatibility=compatible action=configure touch=denied
+runtime=pi presence=present compatibility=compatible action=configure touch=denied guidance=current
 ```
 
 | Field | Meaning |
@@ -41,6 +41,7 @@ runtime=pi presence=present compatibility=compatible action=configure touch=deni
 | `compatibility` | `compatible` (verified version), `uncertified` (recognised runtime, no verified evidence for that exact version — still configured, with a disclosed warning), or `known_incompatible` (recorded as incompatible; that adapter is skipped, others still apply). |
 | `action` | What install would do: `configure`, or a skip/refusal for incompatible or unidentifiable targets. |
 | `touch` | Always `denied` in doctor: doctor never writes. |
+| `guidance` | State of the constitution guidance Cortex projects into that runtime: `current` (matches the embedded projection), `drifted` (changed outside Cortex; preserved and never overwritten), `absent` (not installed there), or `unknown` (the runtime root cannot be resolved). |
 
 **Exit code**: 0 reports successful runtime/readiness probing, not verified asset ownership, successful model execution or certification. A later install/update can still refuse a conflict. A non-zero exit means uncertainty — read the report, do not retry blindly. If a runtime version cannot be identified at all, Cortex refuses to write to that runtime; report this to the user rather than editing configuration to force it.
 
@@ -108,6 +109,7 @@ runtime=directory presence=present compatibility=compatible action=configure tou
 ```bash
 cortex update --runtime pi --catalog ./catalog          # read-only plan
 cortex update --runtime pi --catalog ./catalog --apply  # the plan, applied
+cortex update --runtime hermes --catalog ./catalog --hermes-profile <name>  # Hermes only
 ```
 
 Default mode touches nothing — run the plan first, read it, then decide. `--apply` writes only inside that runtime's Cortex-owned root. On Pi, if legacy externally-modified guidance is detected, the plan asks for explicit consent with `--adopt-guidance`: that is a one-time adoption of external bytes (they are preserved, not overwritten), not a drift override, and drift is always refused.
@@ -157,6 +159,7 @@ Preserve command exit codes, output and the last completed transaction. A failed
 
 - `uninstall=completed remove=N` — removed exactly what it owned.
 - `not_installed` — nothing of Cortex's there; nothing done. The grouped uninstall exits 0; `uninstall --target-dir` exits 3 because a directory target without ownership fails closed.
+- `cortex uninstall --hermes-profile <name>` removes a named Hermes profile's install (`~/.hermes/profiles/<name>`) and leaves the default profile alone. It cannot be combined with `--target-dir`.
 - `conflict` / `blocked` — shared actor state or unverified ownership blocks removal; the whole grouped uninstall fails closed and nothing is removed. The runtime line appends `conflict_paths=<relative path,...>` naming the drifted prior-owned assets. Report the diagnostic notes to the user instead of forcing it.
 
 ## Never do this
@@ -463,8 +466,8 @@ issue and PR in projects using this workflow — with the rationale for the chan
 Agents must never mutate `constitution.md` as a side effect of unrelated work;
 `install`, `update`, `doctor` and `uninstall` only read it.
 
-**Check.** `cortex doctor` reports the working directory's constitution instance
-(`constitution=read mandatory=<n>` or `constitution=not_available reason=...`).
+**Check.** Each runtime line of `cortex doctor` also carries `guidance=`, the state of the guidance projected into that runtime. `cortex doctor` reports the working directory's constitution instance
+(`constitution=read mandatory=<n>` or `constitution=not_available reason=...`); a file whose header lacks `constitution: v1` is `not_available`.
 This line is informational: the constitution is project content, not a
 Cortex-owned asset, so it never blocks an install.
 

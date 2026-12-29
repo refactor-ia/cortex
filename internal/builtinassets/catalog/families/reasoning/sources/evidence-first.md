@@ -54,6 +54,24 @@ Claim, test command, observed result, limit and observed by are never empty. The
 limit states what the test does not prove. A metric, percentage or confidence
 score without a command that produced it is an invented number.
 
+## QA role routes
+
+Consult the quality-assurance roles per claim. They keep their own contracts
+and do not learn this method; each takes the bounded, neutral input named here
+and returns only evidence-backed findings, including explicit uncertainty, and
+never an integrated product fix.
+
+| Role | Input | Expected output |
+| --- | --- | --- |
+| `cortex-test-designer` | The claim and the bounded, neutral input that describes it. | Test conditions and coverage rationale: the relevant test that could prove the claim false. |
+| `cortex-adversarial-tester` | The claim, its proposed test and the bounded, neutral input. | Findings on assumptions, boundaries and failure behavior: the attempted refutation. |
+| `cortex-evidence-auditor` | The claim table, the observed results and who observed them. | Findings on evidence sufficiency, attribution and uncertainty: the evidence state. |
+
+Review (`cortex-maintainer-review`) decides what the evidence means and may
+disagree with the evidence auditor only with stated evidence. The roles report
+evidence and disclosure; none of them gates, authorizes or merges, and an
+adversarial-tester finding is input evidence, not a review gate.
+
 ## Agent delivery contract
 
 Every delivery returns six parts:

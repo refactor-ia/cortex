@@ -26,6 +26,12 @@ import (
 // configured for other backends. The user never hand-edits JSON (issue #298
 // decision, layer 2).
 func runQASetup(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+	if len(args) == 1 && args[0] == "--help" {
+		return writeHelp(stdout, stderr, qaSetupUsageLine+
+			"Write one QA route into the catalog's route profile.\n"+
+			"--backend pi checks the pair against the models Pi lists without extensions.\n"+
+			"--role <role-id> changes only that role; without it every role gets the same route.\n")
+	}
 	values := map[string]string{}
 	if len(args)%2 != 0 {
 		return qaSetupUsage(stderr)

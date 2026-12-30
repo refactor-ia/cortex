@@ -101,6 +101,9 @@ func runWithDependencies(ctx context.Context, args []string, stdout, stderr io.W
 // directory has no host to probe, and its presence, writability, and prior
 // ownership are the whole answer to whether an install into it can proceed.
 func runDoctorCommand(ctx context.Context, args []string, stdout, stderr io.Writer, runner runtimeprobe.Runner, policy runtimecompat.Policy, resolveRoots func() ([]skillroot.UninstallRoot, error)) int {
+	if len(args) == 1 && args[0] == "--help" {
+		return writeHelp(stdout, stderr, doctorHelp)
+	}
 	targetDir, targetSet, catalogRoot, catalogSet := "", false, "", false
 	for index := 0; index < len(args); index++ {
 		switch args[index] {
@@ -309,6 +312,16 @@ const (
 	// the embedded catalog and the policy default route only.
 	qaReportNote = "note=prerequisites: one of the pi, claude or opencode runtimes with a usable backend and installed cortex assets; run cortex doctor for per-runtime backend availability; cortex applies no model fallback and owns no automatic configuration\n"
 )
+
+const doctorHelp = "usage: cortex doctor [--target-dir <dir> | --catalog <dir>]\n" +
+	"Probe every runtime and report what install would do, without writing.\n" +
+	"--target-dir <dir> reports one directory target instead of the host.\n" +
+	"--catalog <dir> also probes the QA route the catalog's profile resolves.\n"
+
+const uninstallHelp = "usage: cortex uninstall [--target-dir <dir> | --hermes-profile <name>]\n" +
+	"Remove the files Cortex owns, after a backup.\n" +
+	"--target-dir <dir> removes from one directory target.\n" +
+	"--hermes-profile <name> removes from one named Hermes profile.\n"
 
 func writeHelp(stdout, stderr io.Writer, help string) int {
 	if _, err := io.WriteString(stdout, help); err != nil {
@@ -836,6 +849,9 @@ func defaultUninstallDependencies() uninstallDependencies {
 // scan: exactly the directory the caller installed into is inspected, and
 // only the files its ownership records name are removed.
 func runUninstallCommand(args []string, stdout, stderr io.Writer, deps uninstallDependencies) int {
+	if len(args) == 1 && args[0] == "--help" {
+		return writeHelp(stdout, stderr, uninstallHelp)
+	}
 	targetDir, targetSet, profile, profileSet := "", false, "", false
 	for index := 0; index < len(args); index++ {
 		switch args[index] {

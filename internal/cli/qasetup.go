@@ -92,6 +92,8 @@ func runQASetup(ctx context.Context, args []string, stdout, stderr io.Writer) in
 		}
 		if !models[provider+"\x00"+model] {
 			writeError(stderr, "model_unavailable")
+			_, _ = fmt.Fprintf(stderr, "requested_provider=%s requested_model=%s requested_pair_status=%s surface=pi_extension_free\n",
+				sanitizeRouteIdentity(provider), sanitizeRouteIdentity(model), qaRequestedPairStatus(models, provider, model))
 			_, _ = io.WriteString(stderr, "available models:\n")
 			_, _ = io.WriteString(stderr, sortedModelPairs(models))
 			_, _ = io.WriteString(stderr, qaModelUnavailableNote())
@@ -150,6 +152,19 @@ func qaSetupUsage(stderr io.Writer) int {
 	writeError(stderr, "invalid_arguments")
 	_, _ = io.WriteString(stderr, qaSetupUsageLine)
 	return exitUsage
+}
+
+// qaRequestedPairStatus classifies a refused pair against the probed model
+// table: the model is either absent everywhere or present only under another
+// provider, which tells the operator to change one side of the route (#325).
+func qaRequestedPairStatus(models map[string]bool, provider, model string) string {
+	for key := range models {
+		parts := strings.SplitN(key, "\x00", 2)
+		if len(parts) == 2 && parts[1] == model && parts[0] != provider {
+			return "present_but_different_provider"
+		}
+	}
+	return "absent"
 }
 
 // sortedModelPairs renders the runtime's available provider/model pairs as a

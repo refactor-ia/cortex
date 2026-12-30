@@ -275,6 +275,43 @@ func TestQASetupWithoutRoleRewritesAllRoles(t *testing.T) {
 	}
 }
 
+// #325: the model_unavailable refusal names the requested pair, whether the
+// model is absent or present under another provider, and the extension-free
+// surface that produced the available list, without touching the profile.
+func TestQASetupRefusalNamesRequestedPairAndSurface(t *testing.T) {
+	catalog := qaSetupCatalogFixture(t)
+	if code, _, stderr := runQASetupFixture(t, "--catalog", catalog, "--provider", "openai-codex", "--model", "gpt-5.6-terra"); code != exitOK {
+		t.Fatalf("seed setup = %d %q", code, stderr)
+	}
+	path := filepath.Join(catalog, "cortex", "qa-profiles.json")
+	before := must(os.ReadFile(path))
+	const available = "available models:\nexample-provider/example-model\nexample-provider/example-model-b\nexample-provider/example-model-c\nopenai-codex/gpt-5.6-terra\n"
+	for _, testCase := range []struct {
+		name, provider, model, pairStatus string
+	}{
+		{"absent pair", "openai-codex", "missing-model", "absent"},
+		{"model under different provider", "example-provider", "gpt-5.6-terra", "present_but_different_provider"},
+		{"escaped identity", "bad\nprovider", "bad\tmodel", "absent"},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			code, stdout, stderr := runQASetupFixture(t, "--catalog", catalog, "--provider", testCase.provider, "--model", testCase.model)
+			line := "requested_provider=" + sanitizeRouteIdentity(testCase.provider) + " requested_model=" + sanitizeRouteIdentity(testCase.model) + " requested_pair_status=" + testCase.pairStatus + " surface=pi_extension_free\n"
+			want := "error=model_unavailable\n" + line + available + qaModelUnavailableNote()
+			if code != exitFailure || stdout != "" || stderr != want {
+				t.Fatalf("refusal = (%d, %q, %q), want (%d, %q, %q)", code, stdout, stderr, exitFailure, "", want)
+			}
+			for _, token := range []string{"--no-extensions", "models.json"} {
+				if !strings.Contains(stderr, token) {
+					t.Fatalf("stderr %q does not name %q", stderr, token)
+				}
+			}
+			if after := must(os.ReadFile(path)); !bytes.Equal(before, after) {
+				t.Fatalf("profile changed after refusal:\n%s", after)
+			}
+		})
+	}
+}
+
 // TestQASetupRoleRefusesAProfileTheRunWouldReject pins issues #474 and #462:
 // a file that is valid JSON but not a valid route profile is neither merged
 // nor reported as written; the run would refuse it, so setup must too.

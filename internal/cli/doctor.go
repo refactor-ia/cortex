@@ -562,12 +562,12 @@ func qaRefusalStage(code string, err error) string {
 	if errors.As(err, &admission) {
 		return qaStageActorAdmission
 	}
-	switch code {
-	case "profile_invalid", "route_incomplete", "route_disallowed", "route_invalid", "non_nan_route":
+	switch {
+	case isQARouteResolutionCode(code):
 		// A route that is unsafe as argv is a route question, not an actor
 		// one: the actor is installed and the route is not usable (#473).
 		return qaStageRouteResolution
-	case string(qaadmission.CodeActorUnavailable):
+	case code == string(qaadmission.CodeActorUnavailable):
 		return qaStageActorAdmission
 	}
 	return ""

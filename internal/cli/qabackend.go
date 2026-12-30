@@ -170,6 +170,23 @@ func qaAvailabilityToken(verdict qapi.AvailabilityVerdict) string {
 	return string(verdict.Code)
 }
 
+// isQARouteResolutionCode reports whether a refusal code names a route that
+// never resolved. qa run checks actor admission only after route resolution,
+// so this is the one probe outcome that runs no asset check and the one code
+// family qaRefusalStage classifies as route_resolution (#329). Both read this
+// list so they cannot drift apart.
+func isQARouteResolutionCode(code string) bool {
+	switch code {
+	case string(qaadmission.CodeProfileInvalid),
+		string(qaadmission.CodeRouteIncomplete),
+		string(qaadmission.CodeRouteDisallowed),
+		string(qaadmission.CodeRouteInvalid),
+		string(qaadmission.CodeNonNaNRoute):
+		return true
+	}
+	return false
+}
+
 // qaBackendLine renders the QA backend fields doctor appends to one runtime
 // line. present decides whether anything is probed at all, which is what keeps
 // doctor's subprocess budget bounded by the runtimes that actually exist.
@@ -193,15 +210,16 @@ func qaBackendLine(ctx context.Context, id runtimematrix.RuntimeID, present bool
 			probe = probeQABackend
 		}
 		verdict := probe(ctx, backend, catalogRoot)
-		availability = qaAvailabilityToken(verdict)
-		if verdict.Available {
+		probeAnswer := qaAvailabilityToken(verdict)
+		availability = probeAnswer
+		if !isQARouteResolutionCode(string(verdict.Code)) {
 			check := qaAssetCheck
 			if check == nil {
 				check = checkQAAssets
 			}
 			if err := check(backend); err != nil {
 				if token, note := qaAssetAvailabilityFromError(err); token != "" {
-					availability, diagnostic = token, note
+					availability, diagnostic = token, note+" qa_probe="+probeAnswer
 				}
 			}
 		}

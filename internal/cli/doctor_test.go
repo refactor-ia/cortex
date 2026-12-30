@@ -14,6 +14,7 @@ import (
 	"github.com/refactor-ia/cortex/internal/installobserve"
 	"github.com/refactor-ia/cortex/internal/qaadmission"
 	"github.com/refactor-ia/cortex/internal/qapi"
+	"github.com/refactor-ia/cortex/internal/qarole"
 	"github.com/refactor-ia/cortex/internal/runtimecompat"
 	"github.com/refactor-ia/cortex/internal/runtimematrix"
 	"github.com/refactor-ia/cortex/internal/runtimeprobe"
@@ -257,6 +258,29 @@ func TestDoctorQALineGatesReadyOnInstalledAssets(t *testing.T) {
 	line = qaBackendLine(context.Background(), runtimematrix.RuntimePi, true, "")
 	if !strings.Contains(line, "qa_availability=ready") || strings.Contains(line, "qa_assets_stage") {
 		t.Fatalf("line = %q, want plain ready when assets match", line)
+	}
+}
+
+// #329: qa run checks actor admission after route resolution and before the
+// model probe, so doctor must run the same asset check for every probe outcome
+// past route resolution. A genuinely shadowed actor under a not-ready probe names
+// the admission stage and the probe's own answer instead of only the model.
+func TestDoctorQALineReportsActorAdmissionUnderNotReadyProbe(t *testing.T) {
+	roleReportFixture(t, qarole.RequirementsAnalyst)
+	cwd := must(os.Getwd())
+	shadow := filepath.Join(cwd, ".pi", "agents", "other.md")
+	mustOK(os.MkdirAll(filepath.Dir(shadow), 0o700))
+	mustOK(os.WriteFile(shadow, []byte("---\nname: cortex-requirements-analyst\n---\n"), 0o600))
+	originalProbe, originalCheck := qaBackendProbe, qaAssetCheck
+	t.Cleanup(func() { qaBackendProbe, qaAssetCheck = originalProbe, originalCheck })
+	qaAssetCheck = nil
+	qaBackendProbe = func(_ context.Context, _, _ string) qapi.AvailabilityVerdict {
+		return qapi.AvailabilityVerdict{Code: qaadmission.CodeModelUnavailable}
+	}
+	line := qaBackendLine(context.Background(), runtimematrix.RuntimePi, true, "")
+	want := " qa_backend=pi qa_identity=named qa_probe_role=requirements-analyst qa_availability=assets_unverifiable qa_assets_stage=actor_shadow_unverified qa_probe=model_unavailable"
+	if line != want {
+		t.Fatalf("line = %q, want %q", line, want)
 	}
 }
 

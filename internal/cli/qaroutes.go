@@ -10,11 +10,20 @@ import (
 
 const qaRoutesUsageLine = "usage: cortex qa routes --catalog <dir> [--profile <id>]\n"
 
+const qaRoutesHelp = qaRoutesUsageLine +
+	"\n" +
+	"Print the effective route of every QA role and where it comes from.\n" +
+	"--catalog <dir> is the catalog root and is required.\n" +
+	"--profile <id> selects a route profile; without it the file's defaultProfile applies.\n"
+
 // runQARoutes prints the effective route of every QA role on every admitted
 // backend and where it comes from (#457). It reads through the same
 // resolution `qa run` uses and writes nothing; a refused profile reports the
 // diagnostic `qa run` reports for it.
 func runQARoutes(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 1 && args[0] == "--help" {
+		return writeHelp(stdout, stderr, qaRoutesHelp)
+	}
 	catalog, profile := "", ""
 	for index := 0; index < len(args); index += 2 {
 		if index+1 >= len(args) || args[index+1] == "" {

@@ -87,3 +87,16 @@ func TestQARoutesRejectsBadArguments(t *testing.T) {
 		t.Fatalf("code=%d stderr=%q", code, stderr)
 	}
 }
+
+func TestQARoutesHelpPrintsUsage(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	if code := Run(context.Background(), []string{"qa", "routes", "--help"}, &stdout, &stderr, nil); code != exitOK {
+		t.Fatalf("qa routes --help exit = %d, want %d", code, exitOK)
+	}
+	if stderr.Len() != 0 {
+		t.Fatalf("qa routes --help stderr = %q, want empty", stderr.String())
+	}
+	if stdout.Len() == 0 || !strings.HasPrefix(stdout.String(), "usage: ") {
+		t.Fatalf("qa routes --help stdout = %q, want usage text", stdout.String())
+	}
+}

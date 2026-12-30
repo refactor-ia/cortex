@@ -60,7 +60,17 @@ func runWithInstallDependencies(ctx context.Context, args []string, stdout, stde
 // inside it with the same guarantees as a probed install. A probed install may
 // instead name one Hermes profile (--hermes-profile, issue #303): the profile
 // only changes the Hermes root; every other runtime ignores it.
+const installHelp = "usage: cortex install [--target-dir <dir> | --hermes-profile <name>]\n" +
+	"\n" +
+	"Configure every compatible present runtime, or project the catalog as plain SKILL.md files into an existing directory.\n" +
+	"--target-dir <dir> selects directory projection into an existing directory.\n" +
+	"--hermes-profile <name> is Hermes-only and selects one named Hermes profile root.\n" +
+	"--target-dir and --hermes-profile are mutually exclusive.\n"
+
 func runInstallCommand(ctx context.Context, args []string, stdout, stderr io.Writer, runner runtimeprobe.Runner, deps installDependencies) int {
+	if len(args) == 2 && args[0] == "install" && args[1] == "--help" {
+		return writeHelp(stdout, stderr, installHelp)
+	}
 	target, targetSet, profile, err := parseInstallArgs(args[1:])
 	if err != nil {
 		writeError(stderr, "invalid_command")

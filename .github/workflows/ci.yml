@@ -57,3 +57,48 @@ jobs:
 
       - name: Run runtime adapter contract
         run: python -m unittest tests.test_runtime_adapter_contract
+
+  # Windows platform (#332): informational. Windows-only test failures are
+  # expected until Phase B resolves them, so the Go test suite and the community
+  # policy contract are continue-on-error and never turn the required checks
+  # red. The required gates for this job are `go build` and `go vet`.
+  windows:
+    name: Windows build and test
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: "1.26.5"
+
+      - name: Run Go build
+        run: go build ./...
+
+      - name: Run Go static analysis
+        run: go vet ./...
+
+      - name: Run Go tests
+        run: go test ./... -count=1
+        continue-on-error: true
+
+      - name: Print Windows informational summary
+        if: always()
+        run: echo "Windows build and test is informational until the Windows-only test failures are resolved; required gates are build and vet."
+
+      - name: Set up Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        with:
+          python-version: "3.11"
+
+      - name: Install test dependency
+        run: python -m pip install PyYAML==6.0.2
+
+      - name: Run community policy contract
+        run: python -m unittest tests.test_community_policy
+        continue-on-error: true

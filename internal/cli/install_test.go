@@ -532,3 +532,16 @@ func compatibleRunnerAllDetected() *fakeRunner {
 		"/private/hermes":   {execution: runtimeprobe.Execution{Stdout: []byte("0.4.2\n")}},
 	}}
 }
+
+func TestInstallHelpPrintsUsage(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	if code := Run(context.Background(), []string{"install", "--help"}, &stdout, &stderr, nil); code != exitOK {
+		t.Fatalf("install --help exit = %d, want %d", code, exitOK)
+	}
+	if stderr.Len() != 0 {
+		t.Fatalf("install --help stderr = %q, want empty", stderr.String())
+	}
+	if stdout.Len() == 0 || !strings.HasPrefix(stdout.String(), "usage: ") {
+		t.Fatalf("install --help stdout = %q, want usage text", stdout.String())
+	}
+}

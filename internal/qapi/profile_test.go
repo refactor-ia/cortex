@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
 
 	"github.com/refactor-ia/cortex/internal/qaadmission"
@@ -101,9 +100,7 @@ func unusableProfileSources(valid []byte) []profileSourceCase {
 			if err := os.MkdirAll(filepath.Dir(profilePath(root)), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			if err := syscall.Mkfifo(profilePath(root), 0o600); err != nil {
-				t.Fatal(err)
-			}
+			makeProfileFifo(t, profilePath(root))
 		}},
 		{"oversized", func(t *testing.T, root string) {
 			writeProfile(t, root, []byte(strings.Repeat(" ", qaadmission.MaxProfileSnapshotBytes+1)))

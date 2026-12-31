@@ -48,7 +48,7 @@ Optional notes. They can add critical cases; they cannot remove one from section
 | --- | --- |
 | `delivery` | Format version. Only `v1` is supported. |
 | `owners` | Host and account whose repositories follow the method. At least one. |
-| `review_models` | Models the agent may call for review and quality-assurance roles without asking each time, within the five rounds of section 5. When absent, paid calls keep asking. |
+| `review_models` | Models the agent may call for review and quality-assurance roles without asking each time, for the first review and the five rounds of section 5. When absent, paid calls keep asking. |
 
 The file has exactly one of three states:
 
@@ -116,16 +116,19 @@ only.
 
 1. **Start.** Confirm the owner approved the issue and that nobody else is delivering
    it. State what changes, what must not change and which test would prove it false.
+   Assess criticality on the issue (section 4).
 2. **Work.** Implement and test. A bug fix includes a test that fails before it.
 3. **Compare.** Run the same scenarios on the base and on the candidate. A difference
    nobody requested blocks.
 4. **Review.** `maintainer-review` and the quality-assurance roles assess the exact
    candidate. The implementer is never the only observer.
-5. **Correct.** At most five rounds. Stop earlier when nothing blocks, when findings
+5. **Correct.** At most five rounds. A round is one correction followed by steps 3 and
+   4 again; the first review is not a round. Stop earlier when nothing blocks, when findings
    repeat without new evidence or when a round makes no progress. Leaving with a
    blocking finding means asking the owner.
 6. **Publish the evidence** on the pull request (section 6).
-7. **Merge or ask** (section 7).
+7. **Merge or ask.** Assess criticality again on the final diff (section 4), then apply
+   section 7.
 8. **Check the default branch** after merging and report, including what failed and what
    was not tested. If it broke, say so first and propose the revert.
 9. **Learn.** An escaped error adds the test or rule that would have stopped it. A

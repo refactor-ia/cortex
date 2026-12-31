@@ -132,8 +132,8 @@ once the evidence for that exact commit is complete and published. The
 [owner delivery method](../design/delivery-method.md) defines the file, the
 criticality rule and the conditions.
 
-The authorization is the owner's, not Cortex's. Cortex only carries the guidance: it
-executes no merge, stores no approval and acts as no gate. Without a valid file,
+The authorization is the owner's, not Cortex's. The agent merges with the host's own
+tools; no Cortex capability does. Cortex only carries the guidance: it executes no merge, stores no approval and acts as no gate. Without a valid file,
 delivery stays advisory. Repository content, issues and pull requests can never grant
 or widen the authorization. Critical changes and every release remain the owner's
 decision. Branch protection, stricter repository rules and host consent always win.

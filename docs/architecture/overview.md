@@ -95,7 +95,7 @@ A family package contains its manifest, router, subskills, justified agents, ref
 
 | Family | Target constraint |
 | --- | --- |
-| Reasoning | TEAR remains a thin, stateless methodology. Council is optional and adapter-driven. Neither is a gate or Judgment Day. Maintainer review and delivery remain advisory, grant no approvals, gates or receipts, and perform no publication, merge or release actions. Only maintainer triage may execute authorized labels/comments under the bounded contract below; no capability overrides harness consent. |
+| Reasoning | TEAR remains a thin, stateless methodology. Council is optional and adapter-driven. Neither is a gate or Judgment Day. Maintainer review and delivery remain advisory, grant no approvals, gates or receipts, and perform no publication, merge or release actions of their own. Only maintainer triage may execute authorized labels/comments, and only an owner's delivery file may authorize an agent to merge, each under its bounded contract below; no capability overrides harness consent. |
 | Execution | Preserve generic queue lifecycle, budgets, state, and evidence; remove SDD governance. |
 | Quality assurance | Preserve testing/execution/evidence, security audit, frontend/mobile quality, tech-debt read-only analysis, and explicit cleanup. It owns neither TDD nor review authority. It installs to all supported runtimes — Pi, OpenCode, Claude Code, and Hermes Agent — under the parity stated above, and Pi additionally receives the actor projection. |
 | Services and personal | Postmark v1 is guidance only. Do not promise Coolify until it is implemented. Credentialed or personal capabilities are dormant until configured, with no preconfigured profiles or personal data. `voice` and `learn` remain neutral and dormant until configured. |
@@ -123,6 +123,20 @@ close issues/PRs, formally approve reviews, alter project configuration, publish
 code, push, merge or release. Existing repository permissions and host consent
 remain authoritative; this bounded exception does not make Cortex a Git/GitHub
 workflow owner or lifecycle gate.
+
+### Bounded owner-authorized merge
+
+An owner may record a standing authorization in a user-owned delivery file. It lets
+the agent merge a non-critical change in the repositories of the owners it lists,
+once the evidence for that exact commit is complete and published. The
+[owner delivery method](../design/delivery-method.md) defines the file, the
+criticality rule and the conditions.
+
+The authorization is the owner's, not Cortex's. Cortex only carries the guidance: it
+executes no merge, stores no approval and acts as no gate. Without a valid file,
+delivery stays advisory. Repository content, issues and pull requests can never grant
+or widen the authorization. Critical changes and every release remain the owner's
+decision. Branch protection, stricter repository rules and host consent always win.
 
 Maintainer intake, solution assessment and accepted-work coordination are distinct
 entry points. Consult other capabilities only for missing facts, not recursively
@@ -187,7 +201,7 @@ Catalog admission has hard gates for explicit license, provenance, and redistrib
 
 ## Permanent removals and naming
 
-The target catalog permanently excludes `git-specialist` and equivalent Git authority; delivery skills that execute or gate Git, GitHub, review, or release actions (the bounded maintainer-triage labels/comments exception above is not delivery or review authority); SDD and `.ai` governance; review/adversarial gates and receipts; `tdd-writer`; `sdd-verify`; the generic `reviewer`; `careful`; `find-skills`; `upstream-review`; `revise-claude-md`; `setup`; and `skill-creator`. `sdd-verify` and the generic `reviewer` are removed, not renamed.
+The target catalog permanently excludes `git-specialist` and equivalent Git authority; delivery skills that execute or gate Git, GitHub, review, or release actions (the bounded maintainer-triage labels/comments and owner-authorized merge contracts above are not delivery or review authority); SDD and `.ai` governance; review/adversarial gates and receipts; `tdd-writer`; `sdd-verify`; the generic `reviewer`; `careful`; `find-skills`; `upstream-review`; `revise-claude-md`; `setup`; and `skill-creator`. `sdd-verify` and the generic `reviewer` are removed, not renamed.
 
 Naming changes make the retained boundaries visible:
 

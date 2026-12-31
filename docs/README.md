@@ -14,6 +14,7 @@ This map lists the authorities available in the clean Cortex repository.
 | Project mandatory foundations | [Project constitution design](design/project-constitution.md) | Proposed specification for issue #146; not yet implemented |
 | Evidence-first operating method | [Evidence-First Operating Method design](design/evidence-first.md) | Proposed specification for issue #414; not yet implemented |
 | Project-owned evidence command | [Evidence Command design](design/evidence-command.md) | Proposed specification for issue #418; not yet implemented |
+| Owner delivery method | [Owner Delivery Method design](design/delivery-method.md) | Proposed specification for issue #570; not yet implemented |
 | User-global construction policy (fork-first) | [Fork First, Upstream Last design](design/fork-first-upstream-last.md) | Proposed specification for issue #3; not yet implemented |
 | Contribution workflow and public language | [Contributing guide](../CONTRIBUTING.md) | Current collaboration contract |
 | Contributor rules for agents working in this repository | [AGENTS.md](../AGENTS.md) | Binding repository rules for contributing agents |

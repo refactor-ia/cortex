@@ -64,7 +64,7 @@ const installHelp = "usage: cortex install [--target-dir <dir> | --hermes-profil
 	"\n" +
 	"Configure every compatible present runtime, or project the catalog as plain SKILL.md files into an existing directory.\n" +
 	"--target-dir <dir> selects directory projection into an existing directory.\n" +
-	"--hermes-profile <name> is Hermes-only and selects one named Hermes profile root.\n" +
+	"--hermes-profile <name> is Hermes-only and selects one named Hermes profile root; the name must not be empty.\n" +
 	"--target-dir and --hermes-profile are mutually exclusive.\n"
 
 func runInstallCommand(ctx context.Context, args []string, stdout, stderr io.Writer, runner runtimeprobe.Runner, deps installDependencies) int {
@@ -115,6 +115,9 @@ func parseInstallArgs(args []string) (string, bool, string, error) {
 				return "", false, "", errors.New("duplicate --hermes-profile")
 			}
 			profile = strings.TrimPrefix(argument, "--hermes-profile=")
+			if profile == "" {
+				return "", false, "", errors.New("missing --hermes-profile value")
+			}
 		} else if argument == "--hermes-profile" {
 			if profile != "" || index+1 >= len(args) || args[index+1] == "" || args[index+1] == "--target-dir" {
 				return "", false, "", errors.New("missing --hermes-profile value")

@@ -102,6 +102,12 @@ runtime=directory presence=present compatibility=compatible action=configure tou
   decoded is `invalid`. An unwritable directory or an `invalid` prior state exits
   with conflict code 3; unreadable state must not be treated as a clean first install.
 
+For a named Hermes profile, use `cortex install --hermes-profile <name>` or
+`cortex install --hermes-profile=<name>`. Both forms require a non-empty name:
+`--hermes-profile ""` and `--hermes-profile=` return `error=invalid_command`
+(exit 64) without writing anything, rather than selecting the default profile.
+Omit the flag to install into the default Hermes profile.
+
 ## Running update
 
 `update` is scoped to one runtime and needs the catalog directory:

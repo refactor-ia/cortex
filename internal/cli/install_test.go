@@ -468,20 +468,52 @@ func TestRunInstallRejectsTheRemovedOptIn(t *testing.T) {
 }
 
 func TestInstallHermesProfileFlagResolvesNamedProfileRoot(t *testing.T) {
-	home := canonicalHome(t)
-	deps := compatibleInstallDependencies(t, home)
-	var stdout, stderr bytes.Buffer
-	if code := runWithInstallDependencies(context.Background(), []string{"install", "--hermes-profile", "fleet"}, &stdout, &stderr, compatibleRunnerAllDetected(), deps); code != exitOK {
-		t.Fatalf("install exit = %d, stderr = %q", code, stderr.String())
+	for _, args := range [][]string{
+		{"install", "--hermes-profile", "fleet"},
+		{"install", "--hermes-profile=fleet"},
+	} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			home := canonicalHome(t)
+			deps := compatibleInstallDependencies(t, home)
+			var stdout, stderr bytes.Buffer
+			if code := runWithInstallDependencies(context.Background(), args, &stdout, &stderr, compatibleRunnerAllDetected(), deps); code != exitOK {
+				t.Fatalf("install exit = %d, stderr = %q", code, stderr.String())
+			}
+			if _, err := os.Stat(filepath.Join(home, ".hermes", "profiles", "fleet", ".cortex", "install-state.json")); err != nil {
+				t.Fatalf("named profile install state = %v", err)
+			}
+			if _, err := os.Stat(filepath.Join(home, ".hermes", ".cortex", "install-state.json")); err == nil {
+				t.Fatal("default hermes root was written while a named profile was selected")
+			}
+			if _, err := os.Stat(filepath.Join(home, ".hermes", "profiles", "fleet", "skills")); err != nil {
+				t.Fatalf("named profile skills root = %v", err)
+			}
+		})
 	}
-	if _, err := os.Stat(filepath.Join(home, ".hermes", "profiles", "fleet", ".cortex", "install-state.json")); err != nil {
-		t.Fatalf("named profile install state = %v", err)
-	}
-	if _, err := os.Stat(filepath.Join(home, ".hermes", ".cortex", "install-state.json")); err == nil {
-		t.Fatal("default hermes root was written while a named profile was selected")
-	}
-	if _, err := os.Stat(filepath.Join(home, ".hermes", "profiles", "fleet", "skills")); err != nil {
-		t.Fatalf("named profile skills root = %v", err)
+}
+
+func TestInstallRejectsEmptyHermesProfile(t *testing.T) {
+	for _, args := range [][]string{
+		{"install", "--hermes-profile="},
+		{"install", "--hermes-profile", ""},
+		{"install", "--hermes-profile=", "--hermes-profile=fleet"},
+	} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			home := canonicalHome(t)
+			deps := compatibleInstallDependencies(t, home)
+			var stdout, stderr bytes.Buffer
+			code := runWithInstallDependencies(context.Background(), args, &stdout, &stderr, compatibleRunnerAllDetected(), deps)
+			if code != exitUsage || stdout.Len() != 0 || stderr.String() != "error=invalid_command\n" {
+				t.Errorf("empty profile = (%d, %q, %q)", code, stdout.String(), stderr.String())
+			}
+			entries, err := os.ReadDir(home)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(entries) != 0 {
+				t.Errorf("empty profile wrote to home: %v", entries)
+			}
+		})
 	}
 }
 

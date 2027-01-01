@@ -33,6 +33,12 @@ the session that made the change; nothing below was re-run for this document.
 
 ## Claim table
 
+The evidence-first method comes from the maintainer's own engineering practice,
+presented publicly in streams and talks, and is contributed to Cortex by the
+maintainer. The method and this example are published under the Cortex content
+license, [CC BY-SA 4.0](../../LICENSE-CONTENT.md), as described in the method's
+[provenance and license](evidence-first.md#9-provenance-and-license).
+
 One row per acceptance criterion of issue #504, plus one claim the issue implies.
 
 | Claim | Test command | Observed result | Limit | State | Observed by |
